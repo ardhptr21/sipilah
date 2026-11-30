@@ -20,7 +20,7 @@ import { type Db, OpRejected, type SyncUser } from "./types";
 export type { SyncUser } from "./types";
 
 /** Audit trail entry per sync op: which record it touched and how (FK09). */
-const AUDIT_ACTION: Record<SyncEntity, [RecordType, string]> = {
+const AUDIT_ACTION: Record<SyncEntity, [RecordType | "issue", string]> = {
   intake: ["intake", "buat"],
   residue_shipment: ["residue_shipment", "buat"],
   distribution: ["distribution", "buat"],
@@ -28,6 +28,7 @@ const AUDIT_ACTION: Record<SyncEntity, [RecordType, string]> = {
   batch_finish: ["batch", "selesai"],
   loss: ["loss", "buat"],
   stock_count: ["stock_count", "buat"],
+  issue: ["issue", "lapor"],
 };
 
 /** Stable JSON (sorted keys) so the same payload always hashes the same. */

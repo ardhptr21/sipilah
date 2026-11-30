@@ -13,6 +13,7 @@ export const SYNC_ENTITIES = [
   "batch_finish",
   "loss",
   "stock_count",
+  "issue",
 ] as const;
 export type SyncEntity = (typeof SYNC_ENTITIES)[number];
 
@@ -24,6 +25,7 @@ export const ENTITY_LABEL: Record<SyncEntity, string> = {
   batch_finish: "Selesai olah",
   loss: "Susut",
   stock_count: "Stok opname",
+  issue: "Kendala",
 };
 
 export const syncOpSchema = z.object({

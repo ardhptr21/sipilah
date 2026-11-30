@@ -117,7 +117,7 @@ export async function queuePickedPhoto(
     await queueProofPhoto(userId, entity, entityId, file);
   } catch {
     toast.error("Foto tidak bisa diproses", {
-      description: "Catatan tetap tersimpan. Unggah bukti nanti di Konfirmasi.",
+      description: "Catatan tetap tersimpan; foto bisa ditambahkan nanti.",
     });
   }
 }

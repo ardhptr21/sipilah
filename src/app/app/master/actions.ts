@@ -1,9 +1,10 @@
 "use server";
 
 import { eq } from "drizzle-orm";
-import { revalidatePath } from "next/cache";
+import { revalidatePath, updateTag } from "next/cache";
 import { z } from "zod";
 import { PARTNER_TYPES } from "@/lib/partners";
+import { scheduleSchema } from "@/lib/schedule";
 import { parseKg } from "@/lib/weight";
 import { writeAudit } from "@/server/audit";
 import { hasFacilityRole, requireUser } from "@/server/auth/session";
@@ -14,6 +15,7 @@ import {
   processType,
   productType,
   serviceArea,
+  serviceSchedule,
   wasteCategory,
 } from "@/server/db/schema";
 
@@ -201,6 +203,7 @@ const MASTER_KINDS = [
   "product",
   "process",
   "partner",
+  "schedule",
 ] as const;
 export type MasterKind = (typeof MASTER_KINDS)[number];
 
@@ -219,7 +222,11 @@ const GLOBAL_TABLES = {
 };
 
 /** Per-facility tables: only that facility's PJ (or an admin). */
-const FACILITY_TABLES = { area: serviceArea, partner };
+const FACILITY_TABLES = {
+  area: serviceArea,
+  partner,
+  schedule: serviceSchedule,
+};
 
 function auditToggle(
   actorUserId: string,
@@ -248,7 +255,7 @@ export async function toggleActiveAction(
   const { kind, id } = parsed.data;
   const active = parsed.data.active === "true";
 
-  if (kind === "area" || kind === "partner") {
+  if (kind === "area" || kind === "partner" || kind === "schedule") {
     const table = FACILITY_TABLES[kind];
     const [row] = await db
       .select({ facilityId: table.facilityId })
@@ -272,5 +279,42 @@ export async function toggleActiveAction(
     await db.update(table).set({ active }).where(eq(table.id, id));
     await auditToggle(user.id, kind, id, active, null);
   }
+  if (kind === "schedule") updateTag("jadwal");
   return done(active ? "Diaktifkan." : "Dinonaktifkan.");
+}
+
+/** Service schedule slot for an area (PRD FK11 /jadwal): that facility's PJ. */
+export async function addScheduleAction(
+  _prev: MasterActionState,
+  formData: FormData,
+): Promise<MasterActionState> {
+  const user = await requireUser(PATH);
+  const parsed = scheduleSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return fail(parsed.error.issues[0].message);
+  const [area] = await db
+    .select({ facilityId: serviceArea.facilityId, name: serviceArea.name })
+    .from(serviceArea)
+    .where(eq(serviceArea.id, parsed.data.serviceAreaId))
+    .limit(1);
+  if (
+    !area ||
+    (!user.isAdmin &&
+      !hasFacilityRole(user, ["penanggung_jawab"], area.facilityId))
+  ) {
+    return fail("Akses ditolak.");
+  }
+  const [row] = await db
+    .insert(serviceSchedule)
+    .values({ ...parsed.data, facilityId: area.facilityId })
+    .returning({ id: serviceSchedule.id });
+  await writeAudit(db, {
+    facilityId: area.facilityId,
+    entityType: "master_schedule",
+    entityId: row.id,
+    action: "buat",
+    after: parsed.data,
+    actorUserId: user.id,
+  });
+  updateTag("jadwal");
+  return done(`Jadwal ${area.name} ditambahkan.`);
 }

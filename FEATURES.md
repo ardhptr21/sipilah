@@ -3,7 +3,7 @@
 Status of every feature in [docs/PRD.md](docs/PRD.md). Tick items as they land; link the PR next to big ones.
 
 **Legend:** `[x]` done · `[ ]` to do · 🟡 = partially done (see notes)
-**Last updated:** 30 Nov 2026 (FK09 validation/corrections/audit, FK06 mass balance, FK08 dashboard + CSV)
+**Last updated:** 1 Dec 2026 (FK07 kendala, FK11 public pages /panduan /jadwal /hasil)
 
 ## Progress at a glance
 
@@ -19,11 +19,11 @@ Status of every feature in [docs/PRD.md](docs/PRD.md). Tick items as they land; 
 | Distribution / penyaluran | FK04 | ✅ Offline form, sync, confirmation, proof photo, cancel (FK09) |
 | Residue to TPA | FK05 | ✅ Offline form, sync, confirmation, proof photo |
 | Stock count & mass balance | FK06 | ✅ Stock count, loss, `/app/neraca` with book vs physical, 30 scenarios |
-| Operational issues / kendala | FK07 | ⬜ To do |
+| Operational issues / kendala | FK07 | ✅ Offline report + photo, board, PIC, status flow, close needs action + date |
 | Dashboard & reports | FK08 | 🟡 Dashboard, data-quality header, trend, CSV done; open issues (FK07) + closures to do |
 | Validation, corrections, audit | FK09 | 🟡 Validation, reject/cancel, corrections, insert-only audit done; audit viewer to do |
 | Attachments (RustFS) | §11.4 | 🟡 Proof upload/download done end to end; production hardening + issue photos to do |
-| Public pages for warga | FK11 | 🟡 Landing done, pages to do |
+| Public pages for warga | FK11 | ✅ /panduan (draft content), /jadwal, /hasil (hourly cache), OG images |
 | Quality, ops & gates | NFK01–10, M01–M08 | 🟡 CI + first e2e (M05 slice); load/usability/backup to do |
 
 ---
@@ -90,7 +90,8 @@ Status of every feature in [docs/PRD.md](docs/PRD.md). Tick items as they land; 
 - [x] Product types, process types (needed by FK03)
 - [x] Partners per facility: pengepul, bank sampah, pengangkut, TPA (seeded: TPA Jatibarang + placeholders)
 - [x] `/app/master` as 6 tabs (native select on phones)
-- [ ] Service schedule (feeds `/jadwal`) and facility closures (operating days)
+- [x] Service schedule per area (Data master → Jadwal, feeds `/jadwal`)
+- [ ] Facility closures (operating days)
 - [x] Soft-deactivate only; master data pulled to devices on sync
 
 ## FK10 — PWA & offline recording (§12)
@@ -156,9 +157,12 @@ Status of every feature in [docs/PRD.md](docs/PRD.md). Tick items as they land; 
 
 ## FK07 — Operational issues / kendala
 
-- [ ] Schema: `issue`, `issue_event`
-- [ ] Report form (offline), `/app/kendala` board + detail
-- [ ] Status flow dilaporkan → diverifikasi → ditangani → selesai; `selesai` needs action + date
+- [x] Schema: `issue` (CHECK: `selesai` ⇒ action + resolved_at), `issue_event` history
+- [x] `/app/catat/kendala` offline report (type tiles, severity, impact, optional photo via the attachment queue)
+- [x] `/app/kendala` board (open by status / closed) + `/app/kendala/[id]` detail with status timeline and photos; any facility member can view
+- [x] PJ moves one step at a time: verify (PIC = petugas/PJ of the facility) → handle → close (action + date, not future, not before the event); every move = event + audit row
+- [x] Open-issues tile on the dashboard
+- [x] Tests: 6 integration (flow, 422 rules, DB CHECK, no skipping, permissions) + e2e
 
 ## FK08 — Dashboard & reports
 
@@ -166,7 +170,8 @@ Status of every feature in [docs/PRD.md](docs/PRD.md). Tick items as they land; 
 - [x] Data-quality header: operating days, pending validation, known pending on devices, mass-balance status; device list with last sync
 - [x] Weekly / monthly period switcher (WIB) shared with Neraca; validated records only, pending shown separately
 - [x] CSV export `/api/laporan` (`;`, decimal comma, UTF-8 BOM, Indonesian headers; `status=semua` for all statuses)
-- [ ] Open issues tile (with FK07); facility closures for operating days
+- [x] Open issues tile
+- [ ] Facility closures for operating days
 
 ## FK09 — Validation, corrections & audit
 
@@ -195,10 +200,11 @@ Status of every feature in [docs/PRD.md](docs/PRD.md). Tick items as they land; 
 ## FK11 — Public pages for warga
 
 - [x] Landing page `/`
-- [ ] `/panduan` + `/panduan/[kategori]` sorting guide (MDX, written by the team)
-- [ ] `/jadwal` service schedule
-- [ ] `/hasil` monthly aggregated results (validated data only, hourly revalidation)
-- [ ] Open Graph images
+- [x] `/panduan` + `/panduan/[kategori]` (static). Content in `src/content/panduan.ts` is a **draft: the team reviews/rewrites it** (plain data instead of MDX so non-developers can edit)
+- [x] `/jadwal` service schedule per area (hourly cache, refreshed when the PJ edits it)
+- [x] `/hasil` last 3 months per facility: received, products, residue to TPA, residue ratio, days (validated only, no personal data, hourly cache; same `periodTotals` as the dashboard)
+- [x] Open Graph images per page (drawn in code: text + colour blocks)
+- [x] Public pages never touch the DB at build time (`connection()` before cached reads)
 
 ## Quality, operations & gates
 

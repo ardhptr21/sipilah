@@ -1,6 +1,14 @@
 "use client";
 
-import { Box, Cog, Handshake, MapPin, Package, Tags } from "lucide-react";
+import {
+  Box,
+  CalendarDays,
+  Cog,
+  Handshake,
+  MapPin,
+  Package,
+  Tags,
+} from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -12,6 +20,7 @@ const ICONS = {
   produk: Package,
   proses: Cog,
   mitra: Handshake,
+  jadwal: CalendarDays,
 } as const;
 
 export type MasterTabKey = keyof typeof ICONS;

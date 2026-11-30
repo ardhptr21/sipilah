@@ -243,6 +243,7 @@ function QueueItem({
 const PHOTO_ENTITY_LABEL: Record<string, string> = {
   distribution: "Bukti serah terima",
   residue_shipment: "Bukti residu",
+  issue: "Foto kendala",
 };
 
 /** Proof photos not yet on the server (PRD §11.4); hidden when there are none. */

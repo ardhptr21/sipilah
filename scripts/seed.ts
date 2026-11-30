@@ -226,6 +226,37 @@ async function ensureMasterData(facilityId: string) {
     .onConflictDoNothing()
     .returning({ id: schema.partner.id });
 
+  // Placeholder schedule (two mornings a week per RW) only when none exists yet.
+  const [hasSchedule] = await db
+    .select({ id: schema.serviceSchedule.id })
+    .from(schema.serviceSchedule)
+    .where(eq(schema.serviceSchedule.facilityId, facilityId))
+    .limit(1);
+  let insertedSchedules = 0;
+  if (!hasSchedule) {
+    const areas = await db
+      .select({ id: schema.serviceArea.id, sort: schema.serviceArea.sort })
+      .from(schema.serviceArea)
+      .where(eq(schema.serviceArea.facilityId, facilityId));
+    const rows = areas.flatMap((a) => {
+      const first = (a.sort % 3) + 1; // Mon / Tue / Wed
+      return [first, first + 3].map((weekday) => ({
+        facilityId,
+        serviceAreaId: a.id,
+        weekday,
+        startTime: "07:00",
+        endTime: "09:00",
+      }));
+    });
+    if (rows.length) {
+      await db.insert(schema.serviceSchedule).values(rows);
+      insertedSchedules = rows.length;
+    }
+  }
+
+  console.log(
+    `✓ schedule: +${insertedSchedules} slots (placeholder, adjust in Data master → Jadwal)`,
+  );
   console.log(
     `✓ master data: +${insertedCategories.length} categories, +${missingContainers.length} containers, +${insertedAreas.length} areas, +${insertedProducts.length} products, +${insertedProcesses.length} processes, +${insertedPartners.length} partners`,
   );

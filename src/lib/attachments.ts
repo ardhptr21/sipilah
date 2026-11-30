@@ -12,6 +12,7 @@ export const TARGET_BYTES = 300_000;
 export const PROOF_KIND = {
   distribution: "bukti_serah_terima",
   residue_shipment: "bukti_residu",
+  issue: "foto_kendala",
 } as const;
 export type ProofEntity = keyof typeof PROOF_KIND;
 export const PROOF_ENTITIES = Object.keys(PROOF_KIND) as ProofEntity[];

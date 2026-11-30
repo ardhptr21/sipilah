@@ -17,6 +17,7 @@ describe("buildNav", () => {
       "/app/antrean",
       "/app/konfirmasi",
       "/app/catatan",
+      "/app/kendala",
       "/app/pengaturan",
     ]);
     expect(nav.primary?.href).toBe("/app/catat/terima");
@@ -37,6 +38,7 @@ describe("buildNav", () => {
     expect(hrefs(nav.groups)).toEqual([
       "/app/ringkasan",
       "/app/neraca",
+      "/app/kendala",
       "/app/pengaturan",
     ]);
     expect(nav.primary).toBeNull();
@@ -60,6 +62,7 @@ describe("buildNav", () => {
     expect(hrefs(nav.groups)).toEqual([
       "/app/ringkasan",
       "/app/neraca",
+      "/app/kendala",
       "/app/validasi",
       "/app/master",
       "/app/admin/pengguna",

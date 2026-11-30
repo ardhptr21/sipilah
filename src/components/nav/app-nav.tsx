@@ -2,6 +2,7 @@
 
 import { cn } from "cn";
 import {
+  AlertTriangle,
   BadgeCheck,
   ClipboardCheck,
   ClipboardList,
@@ -47,6 +48,7 @@ const ICONS: Record<NavIcon, typeof Scale> = {
   neraca: Sigma,
   validasi: BadgeCheck,
   catatan: FileText,
+  kendala: AlertTriangle,
   master: Database,
   pengguna: Users,
   pengaturan: Settings,

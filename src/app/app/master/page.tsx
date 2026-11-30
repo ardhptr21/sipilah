@@ -9,11 +9,13 @@ import {
   AddContainerForm,
   AddNamedForm,
   AddPartnerForm,
+  AddScheduleForm,
   MasterItem,
 } from "@/components/master/master-forms";
 import { MasterTabs } from "@/components/master/master-tabs";
 import { MasterPageSkeleton } from "@/components/skeletons";
 import { PARTNER_TYPE_LABEL, type PartnerType } from "@/lib/partners";
+import { WEEKDAY_LABEL } from "@/lib/schedule";
 import { formatKg } from "@/lib/weight";
 import { requireUser } from "@/server/auth/session";
 import { db } from "@/server/db";
@@ -24,6 +26,7 @@ import {
   processType,
   productType,
   serviceArea,
+  serviceSchedule,
   wasteCategory,
 } from "@/server/db/schema";
 
@@ -34,7 +37,7 @@ export default function MasterPage() {
     <>
       <PageTitle
         title="Data master"
-        description="Daftar pilihan yang dipakai formulir pencatatan: kategori, wadah, wilayah, produk, proses, dan mitra. Data tidak dihapus, hanya dinonaktifkan."
+        description="Daftar pilihan yang dipakai formulir pencatatan: kategori, wadah, wilayah, produk, proses, mitra, dan jadwal layanan. Data tidak dihapus, hanya dinonaktifkan."
       />
       <Suspense fallback={<MasterPageSkeleton />}>
         <Master />
@@ -69,6 +72,7 @@ async function Master() {
     products,
     processes,
     partners,
+    schedules,
   ] = await Promise.all([
     db
       .select()
@@ -117,6 +121,26 @@ async function Master() {
       .innerJoin(facility, eq(partner.facilityId, facility.id))
       .where(facilityFilter)
       .orderBy(asc(facility.name), asc(partner.sort), asc(partner.name)),
+    db
+      .select({
+        id: serviceSchedule.id,
+        weekday: serviceSchedule.weekday,
+        startTime: serviceSchedule.startTime,
+        endTime: serviceSchedule.endTime,
+        note: serviceSchedule.note,
+        active: serviceSchedule.active,
+        areaName: serviceArea.name,
+      })
+      .from(serviceSchedule)
+      .innerJoin(serviceArea, eq(serviceSchedule.serviceAreaId, serviceArea.id))
+      .innerJoin(facility, eq(serviceSchedule.facilityId, facility.id))
+      .where(facilityFilter)
+      .orderBy(
+        asc(serviceArea.sort),
+        asc(serviceArea.name),
+        asc(serviceSchedule.weekday),
+        asc(serviceSchedule.startTime),
+      ),
   ]);
 
   // Active items first, then deactivated ones (kept for history, PRD FK12).
@@ -246,6 +270,35 @@ async function Master() {
               ]
                 .filter(Boolean)
                 .join(" · ")}
+            />
+          )),
+        },
+        {
+          key: "jadwal",
+          label: "Jadwal",
+          total: schedules.length,
+          active: activeCount(schedules),
+          description:
+            "Hari dan jam layanan per wilayah. Tampil di halaman publik /jadwal.",
+          form: (
+            <AddScheduleForm
+              areas={areas
+                .filter((a) => a.active)
+                .map((a) => ({
+                  id: a.id,
+                  name: a.name,
+                  facilityName: a.facilityName,
+                }))}
+            />
+          ),
+          list: byActive(schedules).map((sch) => (
+            <MasterItem
+              key={sch.id}
+              kind="schedule"
+              id={sch.id}
+              active={sch.active}
+              title={`${sch.areaName} · ${WEEKDAY_LABEL[sch.weekday]}`}
+              meta={`${sch.startTime}–${sch.endTime}${sch.note ? ` · ${sch.note}` : ""}`}
             />
           )),
         },

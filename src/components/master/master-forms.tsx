@@ -10,6 +10,7 @@ import {
   addPartnerAction,
   addProcessTypeAction,
   addProductTypeAction,
+  addScheduleAction,
   type MasterActionState,
   type MasterKind,
   toggleActiveAction,
@@ -18,6 +19,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { PARTNER_TYPE_LABEL, PARTNER_TYPES } from "@/lib/partners";
+import { WEEKDAY_LABEL } from "@/lib/schedule";
 
 const selectClass =
   "h-12 w-full rounded-md border-2 border-ink bg-white px-3 text-base outline-none focus-visible:shadow-brutal-sm";
@@ -233,6 +235,62 @@ export function AddPartnerForm({
           <Input id="partner-contact" name="contact" placeholder="08…" />
         </Field>
       </div>
+      <AddButton pending={pending} />
+    </form>
+  );
+}
+
+/** One weekly service slot for an area (shown on the public /jadwal). */
+export function AddScheduleForm({
+  areas,
+}: {
+  areas: { id: string; name: string; facilityName: string }[];
+}) {
+  const { ref, formAction, pending } = useResettingAction(addScheduleAction);
+  const multi = new Set(areas.map((a) => a.facilityName)).size > 1;
+  return (
+    <form ref={ref} action={formAction} className="mt-4 grid gap-3">
+      <Field id="sch-area" label="Wilayah">
+        <select id="sch-area" name="serviceAreaId" className={selectClass}>
+          {areas.map((a) => (
+            <option key={a.id} value={a.id}>
+              {multi ? `${a.facilityName} · ${a.name}` : a.name}
+            </option>
+          ))}
+        </select>
+      </Field>
+      <Field id="sch-day" label="Hari">
+        <select id="sch-day" name="weekday" className={selectClass}>
+          {Object.entries(WEEKDAY_LABEL).map(([value, label]) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
+        </select>
+      </Field>
+      <div className="grid grid-cols-2 gap-3">
+        <Field id="sch-start" label="Mulai">
+          <Input
+            id="sch-start"
+            name="startTime"
+            type="time"
+            required
+            defaultValue="07:00"
+          />
+        </Field>
+        <Field id="sch-end" label="Selesai">
+          <Input
+            id="sch-end"
+            name="endTime"
+            type="time"
+            required
+            defaultValue="09:00"
+          />
+        </Field>
+      </div>
+      <Field id="sch-note" label="Catatan (opsional)">
+        <Input id="sch-note" name="note" placeholder="mis. khusus organik" />
+      </Field>
       <AddButton pending={pending} />
     </form>
   );

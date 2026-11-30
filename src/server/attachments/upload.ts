@@ -29,6 +29,7 @@ export type UploadResult = {
 const PARENT = {
   distribution: schema.distribution,
   residue_shipment: schema.residueShipment,
+  issue: schema.issue,
 } satisfies Record<ProofEntity, unknown>;
 
 export function objectKey(input: {
@@ -139,10 +140,18 @@ export async function processUpload(options: {
         uploadedBy: user.id,
       })
       .onConflictDoNothing();
-    await tx
-      .update(parent)
-      .set({ proofStatus: "lengkap" })
-      .where(eq(parent.id, meta.entityId));
+    // Issue photos are evidence only; deliveries track proof completeness.
+    if (meta.entityType === "distribution") {
+      await tx
+        .update(schema.distribution)
+        .set({ proofStatus: "lengkap" })
+        .where(eq(schema.distribution.id, meta.entityId));
+    } else if (meta.entityType === "residue_shipment") {
+      await tx
+        .update(schema.residueShipment)
+        .set({ proofStatus: "lengkap" })
+        .where(eq(schema.residueShipment.id, meta.entityId));
+    }
     await writeAudit(tx, {
       facilityId: record.facilityId,
       entityType: meta.entityType,

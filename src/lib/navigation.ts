@@ -18,6 +18,7 @@ export type NavIcon =
   | "neraca"
   | "validasi"
   | "catatan"
+  | "kendala"
   | "master"
   | "pengguna"
   | "pengaturan";
@@ -58,6 +59,11 @@ const ITEMS = {
     href: "/app/validasi",
     label: "Validasi",
     icon: "validasi",
+  },
+  kendala: {
+    href: "/app/kendala",
+    label: "Kendala",
+    icon: "kendala",
   },
   catatan: {
     href: "/app/catatan",
@@ -131,7 +137,7 @@ export function buildNav(user: {
   if (canView) {
     groups.push({
       label: "Pemantauan",
-      items: [ITEMS.ringkasan, ITEMS.neraca],
+      items: [ITEMS.ringkasan, ITEMS.neraca, ITEMS.kendala],
     });
   }
   if (canRecord) {
@@ -143,6 +149,8 @@ export function buildNav(user: {
         ITEMS.antrean,
         ITEMS.konfirmasi,
         ITEMS.catatan,
+        // Viewers find Kendala under Pemantauan; petugas need it here.
+        ...(canView ? [] : [ITEMS.kendala]),
       ],
     });
   }

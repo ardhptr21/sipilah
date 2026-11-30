@@ -50,7 +50,12 @@ const tiles: {
     color: "bg-cat-logam",
     href: "/app/catat/stok-opname",
   },
-  { label: "Kendala", icon: AlertTriangle, color: "bg-status-dilaporkan" },
+  {
+    label: "Kendala",
+    icon: AlertTriangle,
+    color: "bg-status-dilaporkan",
+    href: "/app/catat/kendala",
+  },
 ];
 
 const secondary = [

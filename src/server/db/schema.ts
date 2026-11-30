@@ -583,6 +583,99 @@ export const attachment = pgTable(
   (t) => [index("attachment_entity_idx").on(t.entityType, t.entityId)],
 );
 
+// ── Operational issues / kendala (PRD FK07) ────────────────────────────
+
+export const issueType = pgEnum("issue_type", [
+  "mesin_rusak",
+  "timbangan_bermasalah",
+  "petugas_kurang",
+  "sampah_tidak_terpilah",
+  "listrik_padam",
+  "armada_terlambat",
+  "lainnya",
+]);
+
+export const issueSeverity = pgEnum("issue_severity", [
+  "rendah",
+  "sedang",
+  "tinggi",
+]);
+
+export const issueStatus = pgEnum("issue_status", [
+  "dilaporkan",
+  "diverifikasi",
+  "ditangani",
+  "selesai",
+]);
+
+/** A reported problem. Reaching `selesai` needs an action and a date (CHECK + server). */
+export const issue = pgTable(
+  "issue",
+  {
+    ...recordColumns(),
+    type: issueType().notNull(),
+    severity: issueSeverity().notNull(),
+    impact: text().notNull(),
+    status: issueStatus().notNull().default("dilaporkan"),
+    picUserId: text().references(() => user.id, { onDelete: "restrict" }),
+    resolutionAction: text(),
+    resolvedAt: timestamp({ withTimezone: true }),
+  },
+  (t) => [
+    check(
+      "issue_resolved_ck",
+      sql`${t.status} <> 'selesai' OR (${t.resolutionAction} IS NOT NULL AND length(trim(${t.resolutionAction})) > 0 AND ${t.resolvedAt} IS NOT NULL)`,
+    ),
+    index("issue_facility_status_idx").on(t.facilityId, t.status),
+    index("issue_facility_occurred_idx").on(t.facilityId, t.occurredAt),
+  ],
+);
+
+/** Every status change of an issue, with who, when and why (history is never edited). */
+export const issueEvent = pgTable(
+  "issue_event",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    issueId: uuid()
+      .notNull()
+      .references(() => issue.id, { onDelete: "restrict" }),
+    fromStatus: issueStatus(),
+    toStatus: issueStatus().notNull(),
+    note: text(),
+    actorUserId: text()
+      .notNull()
+      .references(() => user.id, { onDelete: "restrict" }),
+    at: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("issue_event_issue_idx").on(t.issueId, t.at)],
+);
+
+/** Service schedule per area, shown publicly on /jadwal (PRD FK11). */
+export const serviceSchedule = pgTable(
+  "service_schedule",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    facilityId: uuid()
+      .notNull()
+      .references(() => facility.id, { onDelete: "restrict" }),
+    serviceAreaId: uuid()
+      .notNull()
+      .references(() => serviceArea.id, { onDelete: "restrict" }),
+    /** 1 = Senin … 7 = Minggu (ISO). */
+    weekday: integer().notNull(),
+    startTime: text().notNull(), // "07:00"
+    endTime: text().notNull(),
+    note: text(),
+    active: boolean().notNull().default(true),
+    ...timestamps,
+  },
+  (t) => [
+    check("schedule_weekday_ck", sql`${t.weekday} BETWEEN 1 AND 7`),
+    check("schedule_time_ck", sql`${t.startTime} < ${t.endTime}`),
+    index("schedule_facility_idx").on(t.facilityId, t.weekday),
+  ],
+);
+
 // ── Validation, corrections, audit (PRD FK09) ──────────────────────────
 
 export const correctionStatus = pgEnum("correction_status", [

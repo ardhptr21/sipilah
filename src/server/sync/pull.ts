@@ -162,6 +162,7 @@ const RECORD_TABLES = [
   ["batch_start", schema.batch],
   ["loss", schema.lossRecord],
   ["stock_count", schema.stockCount],
+  ["issue", schema.issue],
 ] as const satisfies readonly (readonly [SyncEntity, unknown])[];
 
 /** Server status of the user's own records of every type, newest first. */

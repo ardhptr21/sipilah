@@ -19,6 +19,7 @@ import {
   weeklyTrend,
 } from "@/server/dashboard";
 import { db } from "@/server/db";
+import { openIssueCounts } from "@/server/issue-queries";
 import { requireViewer } from "@/server/viewer";
 
 export const metadata: Metadata = { title: "Ringkasan" };
@@ -62,13 +63,14 @@ async function Ringkasan({
     shiftPeriod(lastWeek, i - TREND_WEEKS + 1),
   );
 
-  const [{ totals, categories }, trend, pending, devices, balance] =
+  const [{ totals, categories }, trend, pending, devices, balance, issues] =
     await Promise.all([
       periodTotals(db, facilityId, period),
       weeklyTrend(db, facilityId, weeks),
       pendingInPeriod(db, facilityId, period),
       facilityDevices(db, facilityId),
       computeBalance(db, facilityId, period),
+      openIssueCounts(facilityId),
     ]);
   const ratio = residueRatio(totals.residuKeluar, totals.masuk);
   const maxCategory = Math.max(1, ...categories.map((c) => c.dag));
@@ -106,7 +108,7 @@ async function Ringkasan({
       {/* Data quality first (PRD FK08): read the numbers with this in mind. */}
       <section
         aria-label="Kualitas data"
-        className="grid gap-3 rounded-md border-3 border-ink bg-card p-4 shadow-brutal sm:grid-cols-2 lg:grid-cols-4"
+        className="grid gap-3 rounded-md border-3 border-ink bg-card p-4 shadow-brutal sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5"
       >
         <Quality label="Hari operasional" value={`${daysIn(period)} hari`}>
           Hari kalender; penutupan TPS belum dicatat.
@@ -134,6 +136,19 @@ async function Ringkasan({
           tone={knownPending > 0 ? "warn" : "ok"}
         >
           Dilaporkan perangkat saat terakhir sinkron.
+        </Quality>
+        <Quality
+          label="Kendala terbuka"
+          value={`${issues.open} kendala`}
+          tone={issues.high > 0 ? "warn" : issues.open > 0 ? "neutral" : "ok"}
+        >
+          <Link href="/app/kendala" className="font-bold underline">
+            {issues.high > 0
+              ? `${issues.high} berdampak tinggi →`
+              : issues.unverified > 0
+                ? `${issues.unverified} belum diverifikasi →`
+                : "Buka papan kendala →"}
+          </Link>
         </Quality>
         <Quality
           label="Neraca massa"

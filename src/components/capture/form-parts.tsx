@@ -103,7 +103,13 @@ export function NoteField({
   );
 }
 
-export type TileOption = { id: string; label: string; sub?: string };
+export type TileOption = {
+  id: string;
+  label: string;
+  sub?: string;
+  /** Per-option icon; falls back to the list's `icon`. */
+  icon?: React.ComponentType<{ className?: string; "aria-hidden"?: boolean }>;
+};
 
 /** Big radio tiles (native inputs, visually hidden) for short master-data lists. */
 export function OptionTiles({
@@ -162,7 +168,12 @@ export function OptionTiles({
                   onChange={() => onChange(o.id)}
                   className="sr-only"
                 />
-                {Icon && <Icon aria-hidden className="size-6 shrink-0" />}
+                {(() => {
+                  const OptionIcon = o.icon ?? Icon;
+                  return OptionIcon ? (
+                    <OptionIcon aria-hidden className="size-6 shrink-0" />
+                  ) : null;
+                })()}
                 <span className="flex min-w-0 flex-col">
                   <span className="font-heading leading-tight font-bold">
                     {o.label}
