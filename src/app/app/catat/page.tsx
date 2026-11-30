@@ -31,7 +31,12 @@ const tiles: {
   },
   { label: "Olah", icon: Cog, color: "bg-accent" },
   { label: "Salurkan", icon: PackageOpen, color: "bg-secondary" },
-  { label: "Residu ke TPA", icon: Truck, color: "bg-cat-residu" },
+  {
+    label: "Residu ke TPA",
+    icon: Truck,
+    color: "bg-cat-residu",
+    href: "/app/catat/residu",
+  },
   { label: "Stok Opname", icon: ClipboardCheck, color: "bg-cat-logam" },
   { label: "Kendala", icon: AlertTriangle, color: "bg-status-dilaporkan" },
 ];
@@ -54,7 +59,7 @@ async function Catat() {
     <>
       <PageTitle
         title={`Halo, ${user.name}`}
-        description={`Pencatatan untuk ${facilities}. Penerimaan sudah bisa dipakai tanpa sinyal; formulir lain menyusul.`}
+        description={`Pencatatan untuk ${facilities}. Penerimaan dan residu bisa dicatat tanpa sinyal; formulir lain menyusul.`}
       />
       <div className="grid grid-cols-2 gap-4 md:grid-cols-3">
         {tiles.map(({ label, icon: Icon, color, href }) =>

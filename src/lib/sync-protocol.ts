@@ -4,8 +4,14 @@ import { z } from "zod";
 
 export const MAX_OPS_PER_PUSH = 50;
 
-export const SYNC_ENTITIES = ["intake"] as const;
+/** Record types the device can create offline. Add one here + a server handler. */
+export const SYNC_ENTITIES = ["intake", "residue_shipment"] as const;
 export type SyncEntity = (typeof SYNC_ENTITIES)[number];
+
+export const ENTITY_LABEL: Record<SyncEntity, string> = {
+  intake: "Penerimaan",
+  residue_shipment: "Residu ke TPA",
+};
 
 export const syncOpSchema = z.object({
   opId: z.uuid(),
@@ -26,16 +32,19 @@ export type PushRequest = z.infer<typeof pushRequestSchema>;
 
 export type OpStatus = "accepted" | "rejected" | "conflict";
 
+/** Server state of an accepted record, echoed back to the device. */
+export type AcceptedRecord = {
+  id: string;
+  validationStatus: string;
+  dupFlag: boolean;
+  version: number;
+};
+
 export type OpResult = {
   opId: string;
   status: OpStatus;
   /** Present when accepted. */
-  record?: {
-    id: string;
-    validationStatus: string;
-    dupFlag: boolean;
-    version: number;
-  };
+  record?: AcceptedRecord;
   /** Human-readable reasons (Indonesian) when rejected / conflict. */
   errors?: string[];
 };
@@ -53,6 +62,9 @@ export type MasterData = {
   }[];
   containers: { id: string; name: string; tareDag: number }[];
   serviceAreas: { id: string; facilityId: string; name: string }[];
+  productTypes: { id: string; name: string }[];
+  processTypes: { id: string; name: string }[];
+  partners: { id: string; facilityId: string; name: string; type: string }[];
 };
 
 export type RecordStatus = {

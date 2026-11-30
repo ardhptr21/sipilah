@@ -7,16 +7,22 @@ import {
   AddAreaForm,
   AddCategoryForm,
   AddContainerForm,
+  AddNamedForm,
+  AddPartnerForm,
   MasterItem,
 } from "@/components/master/master-forms";
 import { MasterTabs } from "@/components/master/master-tabs";
 import { MasterPageSkeleton } from "@/components/skeletons";
+import { PARTNER_TYPE_LABEL, type PartnerType } from "@/lib/partners";
 import { formatKg } from "@/lib/weight";
 import { requireUser } from "@/server/auth/session";
 import { db } from "@/server/db";
 import {
   container,
   facility,
+  partner,
+  processType,
+  productType,
   serviceArea,
   wasteCategory,
 } from "@/server/db/schema";
@@ -28,7 +34,7 @@ export default function MasterPage() {
     <>
       <PageTitle
         title="Data master"
-        description="Kategori sampah, wadah (tara), dan wilayah layanan yang dipakai formulir pencatatan. Data tidak dihapus, hanya dinonaktifkan."
+        description="Daftar pilihan yang dipakai formulir pencatatan: kategori, wadah, wilayah, produk, proses, dan mitra. Data tidak dihapus, hanya dinonaktifkan."
       />
       <Suspense fallback={<MasterPageSkeleton />}>
         <Master />
@@ -55,7 +61,15 @@ async function Master() {
     ? undefined
     : inArray(facility.id, pjFacilityIds);
 
-  const [categories, containers, facilities, areas] = await Promise.all([
+  const [
+    categories,
+    containers,
+    facilities,
+    areas,
+    products,
+    processes,
+    partners,
+  ] = await Promise.all([
     db
       .select()
       .from(wasteCategory)
@@ -82,6 +96,27 @@ async function Master() {
         asc(serviceArea.sort),
         asc(serviceArea.name),
       ),
+    db
+      .select()
+      .from(productType)
+      .orderBy(asc(productType.sort), asc(productType.name)),
+    db
+      .select()
+      .from(processType)
+      .orderBy(asc(processType.sort), asc(processType.name)),
+    db
+      .select({
+        id: partner.id,
+        name: partner.name,
+        type: partner.type,
+        contact: partner.contact,
+        active: partner.active,
+        facilityName: facility.name,
+      })
+      .from(partner)
+      .innerJoin(facility, eq(partner.facilityId, facility.id))
+      .where(facilityFilter)
+      .orderBy(asc(facility.name), asc(partner.sort), asc(partner.name)),
   ]);
 
   // Active items first, then deactivated ones (kept for history, PRD FK12).
@@ -148,6 +183,69 @@ async function Master() {
               active={a.active}
               title={a.name}
               meta={a.facilityName}
+            />
+          )),
+        },
+        {
+          key: "produk",
+          label: "Produk",
+          total: products.length,
+          active: activeCount(products),
+          description:
+            "Hasil olahan yang disalurkan keluar, mis. kompos atau cacahan PET.",
+          form: <AddNamedForm kind="product" placeholder="Kompos" />,
+          list: byActive(products).map((p) => (
+            <MasterItem
+              key={p.id}
+              kind="product"
+              id={p.id}
+              active={p.active}
+              title={p.name}
+              meta="Jenis produk"
+            />
+          )),
+        },
+        {
+          key: "proses",
+          label: "Proses",
+          total: processes.length,
+          active: activeCount(processes),
+          description:
+            "Jenis pengolahan untuk batch, mis. pengomposan atau pencacahan.",
+          form: <AddNamedForm kind="process" placeholder="Pengomposan" />,
+          list: byActive(processes).map((p) => (
+            <MasterItem
+              key={p.id}
+              kind="process"
+              id={p.id}
+              active={p.active}
+              title={p.name}
+              meta="Jenis proses"
+            />
+          )),
+        },
+        {
+          key: "mitra",
+          label: "Mitra",
+          total: partners.length,
+          active: activeCount(partners),
+          description:
+            "Penerima produk (pengepul, bank sampah) dan tujuan residu (TPA, pengangkut).",
+          form: <AddPartnerForm facilities={facilities} />,
+          list: byActive(partners).map((p) => (
+            <MasterItem
+              key={p.id}
+              kind="partner"
+              id={p.id}
+              active={p.active}
+              title={p.name}
+              meta={[
+                PARTNER_TYPE_LABEL[p.type as PartnerType],
+                p.contact,
+                facilities.length > 1 ? p.facilityName : null,
+              ]
+                .filter(Boolean)
+                .join(" · ")}
             />
           )),
         },

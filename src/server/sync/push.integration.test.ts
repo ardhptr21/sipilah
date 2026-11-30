@@ -19,6 +19,9 @@ let otherFacilityId: string;
 let areaId: string;
 let otherAreaId: string;
 let categoryId: string;
+let tpaId: string;
+let pengepulId: string;
+let otherTpaId: string;
 let petugas: SyncUser;
 let dlh: SyncUser;
 
@@ -38,6 +41,27 @@ function intakeOp(overrides: Record<string, unknown> = {}): SyncOp {
       grossDag: 5040,
       tareDag: 40,
       method: "ditimbang",
+      note: null,
+      ...overrides,
+    },
+  };
+}
+
+function residueOp(overrides: Record<string, unknown> = {}): SyncOp {
+  return {
+    opId: uuidv7(),
+    entity: "residue_shipment",
+    kind: "create",
+    createdAt: new Date().toISOString(),
+    payload: {
+      id: uuidv7(),
+      facilityId,
+      occurredAt: new Date().toISOString(),
+      partnerId: tpaId,
+      weightDag: 30_000,
+      method: "perkiraan",
+      staffName: "Pak Sopir",
+      vehicle: "H 1234 AB",
       note: null,
       ...overrides,
     },
@@ -79,6 +103,17 @@ beforeAll(async () => {
     })
     .returning();
   categoryId = cat.id;
+  const [tpa, pengepul, otherTpa] = await db
+    .insert(schema.partner)
+    .values([
+      { facilityId, name: "TPA Jatibarang", type: "tpa" },
+      { facilityId, name: "Pengepul", type: "pengepul" },
+      { facilityId: otherFacilityId, name: "TPA Lain", type: "tpa" },
+    ])
+    .returning();
+  tpaId = tpa.id;
+  pengepulId = pengepul.id;
+  otherTpaId = otherTpa.id;
   await db.insert(schema.user).values([
     { id: "u-petugas", name: "Petugas", email: "p@x.local", username: "p" },
     { id: "u-dlh", name: "DLH", email: "d@x.local", username: "d" },
@@ -197,6 +232,71 @@ describe("push", () => {
   });
 });
 
+describe("push: residue shipment (FK05)", () => {
+  const countResidues = async () =>
+    (await db.select().from(schema.residueShipment)).length;
+
+  test("accepts a shipment to a TPA; delivery and proof start pending", async () => {
+    const op = residueOp();
+    const [result] = await push(petugas, [op]);
+    expect(result.status).toBe("accepted");
+    const [row] = await db
+      .select()
+      .from(schema.residueShipment)
+      .where(eq(schema.residueShipment.id, (op.payload as { id: string }).id));
+    expect(row.weightDag).toBe(30_000);
+    expect(row.deliveryStatus).toBe("menunggu_konfirmasi");
+    expect(row.proofStatus).toBe("belum_lengkap");
+    expect(row.validationStatus).toBe("menunggu_validasi");
+  });
+
+  test("replay is idempotent across entity types in one push", async () => {
+    const ops = [residueOp({ weightDag: 12_345 }), intakeOp()];
+    const before = await countResidues();
+    const first = await push(petugas, ops);
+    const second = await push(petugas, ops);
+    expect(first.map((r) => r.status)).toEqual(["accepted", "accepted"]);
+    expect(second).toEqual(first);
+    expect(await countResidues()).toBe(before + 1);
+  });
+
+  test("rejects a destination that is not a TPA or hauler", async () => {
+    const [result] = await push(petugas, [
+      residueOp({ partnerId: pengepulId }),
+    ]);
+    expect(result.status).toBe("rejected");
+    expect(result.errors?.join(" ")).toContain("TPA");
+  });
+
+  test("rejects a destination from another facility", async () => {
+    const [result] = await push(petugas, [
+      residueOp({ partnerId: otherTpaId }),
+    ]);
+    expect(result.status).toBe("rejected");
+  });
+
+  test("rejects zero weight and a missing crew name", async () => {
+    const [zero] = await push(petugas, [residueOp({ weightDag: 0 })]);
+    const [noCrew] = await push(petugas, [residueOp({ staffName: " " })]);
+    expect(zero.status).toBe("rejected");
+    expect(noCrew.status).toBe("rejected");
+  });
+
+  test("rejects DLH (no recording rights)", async () => {
+    const [result] = await push(dlh, [residueOp()]);
+    expect(result.status).toBe("rejected");
+  });
+
+  test("flags a likely duplicate shipment", async () => {
+    const occurredAt = new Date().toISOString();
+    const load = { weightDag: 22_222, occurredAt };
+    const [first] = await push(petugas, [residueOp(load)]);
+    const [second] = await push(petugas, [residueOp(load)]);
+    expect(first.record?.dupFlag).toBe(false);
+    expect(second.record?.dupFlag).toBe(true);
+  });
+});
+
 describe("pull", () => {
   test("returns master data scoped to the user's facilities and own records", async () => {
     const data = await buildPull(db, petugas);
@@ -204,6 +304,10 @@ describe("pull", () => {
     expect(data.master.serviceAreas.map((a) => a.id)).toEqual([areaId]);
     expect(data.master.categories.length).toBe(1);
     expect(data.records.length).toBeGreaterThan(0);
-    expect(data.records.every((r) => r.entity === "intake")).toBe(true);
+    expect(data.master.partners.map((p) => p.id).sort()).toEqual(
+      [tpaId, pengepulId].sort(),
+    );
+    const entities = new Set(data.records.map((r) => r.entity));
+    expect(entities).toEqual(new Set(["intake", "residue_shipment"]));
   });
 });

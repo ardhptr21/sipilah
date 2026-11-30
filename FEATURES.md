@@ -3,7 +3,7 @@
 Status of every feature in [docs/PRD.md](docs/PRD.md). Tick items as they land; link the PR next to big ones.
 
 **Legend:** `[x]` done · `[ ]` to do · 🟡 = partially done (see notes)
-**Last updated:** 30 Nov 2026 (offline intake vertical slice)
+**Last updated:** 30 Nov 2026 (multi-entity sync, product/process/partner master data, FK05 residue)
 
 ## Progress at a glance
 
@@ -12,12 +12,12 @@ Status of every feature in [docs/PRD.md](docs/PRD.md). Tick items as they land; 
 | Project foundations | §11, §19 | ✅ Done |
 | Design system (Neo Brutalism) | §15 | 🟡 Base + capture components done; dashboard components to do |
 | Authentication & roles | FK01 | 🟡 Done except facility switcher + 20-scenario suite |
-| User administration & master data | FK12 | 🟡 Users, categories, containers, areas done; facilities/partners/schedule to do |
+| User administration & master data | FK12 | 🟡 Users, categories, containers, areas, products, processes, partners done; facilities/schedule to do |
 | PWA & offline sync | FK10, §12 | ✅ Service worker, outbox, idempotent sync, Antrean (icons pending) |
 | Intake / penerimaan | FK02 | ✅ Done, works offline, e2e tested |
 | Processing batches | FK03 | ⬜ To do |
 | Distribution / penyaluran | FK04 | ⬜ To do |
-| Residue to TPA | FK05 | ⬜ To do |
+| Residue to TPA | FK05 | 🟡 Offline form + sync done; confirmation and proof upload to do |
 | Stock count & mass balance | FK06 | ⬜ To do |
 | Operational issues / kendala | FK07 | ⬜ To do |
 | Dashboard & reports | FK08 | ⬜ To do (placeholder page only) |
@@ -87,8 +87,9 @@ Status of every feature in [docs/PRD.md](docs/PRD.md). Tick items as they land; 
 - [ ] `/app/admin/fasilitas`: create/edit/deactivate facilities
 - [x] `/app/master` (PJ/admin): waste categories, containers with tare presets, service areas per facility
 - [x] Seeded defaults: 7 categories, 5 containers, RW 01–05 for the pilot
-- [ ] Product types, process types (needed by FK03)
-- [ ] Partners: pengepul, bank sampah, pengangkut, TPA
+- [x] Product types, process types (needed by FK03)
+- [x] Partners per facility: pengepul, bank sampah, pengangkut, TPA (seeded: TPA Jatibarang + placeholders)
+- [x] `/app/master` as 6 tabs (native select on phones)
 - [ ] Service schedule (feeds `/jadwal`) and facility closures (operating days)
 - [x] Soft-deactivate only; master data pulled to devices on sync
 
@@ -102,6 +103,7 @@ Status of every feature in [docs/PRD.md](docs/PRD.md). Tick items as they land; 
 - [x] Sync engine: push (≤ 50 ops, UUIDv7 op IDs) + pull; triggers on start / online / visible / 30 s / new op / manual
 - [x] `POST /api/sync/push` with `sync_op` idempotency ledger (same hash → replay, different hash → conflict)
 - [x] `GET /api/sync/pull` (master data for the user's facilities, server status of own records)
+- [x] Entity registry (`src/server/sync/entities`): each record type plugs in a schema, reference check and insert; `enqueueRecord()` on the device
 - [x] `/app/antrean`: unsent / needs-review / sent, "Kirim ulang", "Buang", manual sync
 - [x] `navigator.storage.persist()` requested on start
 - [x] Device registry + "known pending" heartbeat (`device` table)
@@ -116,7 +118,7 @@ Status of every feature in [docs/PRD.md](docs/PRD.md). Tick items as they land; 
 - [x] Validation (Zod, shared client/server): no negatives, tare ≤ gross, ≤ 2 decimals, max load
 - [x] Soft duplicate warning on device + server flag `kemungkinan ganda` (same user/category/area/net within 10 min)
 - [x] Saved locally first, works fully offline (reload offline included)
-- [x] Tests: 13 sync integration tests (PGlite) + Playwright offline e2e
+- [x] Tests: sync integration tests (PGlite) + Playwright offline e2e
 
 ## FK03 — Processing batches
 
@@ -132,8 +134,11 @@ Status of every feature in [docs/PRD.md](docs/PRD.md). Tick items as they land; 
 
 ## FK05 — Residue to TPA
 
-- [ ] Schema: `residue_shipment`
-- [ ] Form (default destination TPA Jatibarang), delivery status, proof
+- [x] Schema: `residue_shipment` (weight, method, destination partner, crew, vehicle, delivery + proof status)
+- [x] `/app/catat/residu` offline form: destination tiles (TPA/pengangkut only, defaults to TPA Jatibarang), remembered crew/vehicle, duplicate warning
+- [x] Server: destination must belong to the facility and be TPA/pengangkut; 7 integration tests
+- [ ] Confirmation by the destination (`diterima` + received kg / `ditolak penerima`)
+- [ ] Proof photo upload (status stays `bukti belum lengkap` until then)
 
 ## FK06 — Stock count & mass balance
 

@@ -14,6 +14,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatDateTime, formatTime } from "@/lib/format";
+import { ENTITY_LABEL } from "@/lib/sync-protocol";
 import { localDb, type OutboxItem } from "@/offline/db";
 import {
   discardOp,
@@ -184,7 +185,9 @@ function QueueItem({
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <p className="font-heading font-bold">Penerimaan · {item.summary}</p>
+          <p className="font-heading font-bold">
+            {ENTITY_LABEL[item.entity] ?? item.entity} · {item.summary}
+          </p>
           <p className="font-mono text-xs text-muted-foreground">
             {formatDateTime(item.createdAt)}
           </p>

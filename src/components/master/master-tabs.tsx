@@ -1,11 +1,18 @@
 "use client";
 
-import { Box, MapPin, Tags } from "lucide-react";
+import { Box, Cog, Handshake, MapPin, Package, Tags } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
-const ICONS = { kategori: Tags, wadah: Box, wilayah: MapPin } as const;
+const ICONS = {
+  kategori: Tags,
+  wadah: Box,
+  wilayah: MapPin,
+  produk: Package,
+  proses: Cog,
+  mitra: Handshake,
+} as const;
 
 export type MasterTabKey = keyof typeof ICONS;
 
@@ -22,6 +29,7 @@ export type MasterPanel = {
 /**
  * Data master as tabs: one dataset at a time, full width (form left, list right).
  * The open tab lives in `?tab=` so it survives reloads and can be linked.
+ * Six tabs don't fit a phone, so below `sm` a native select switches instead.
  */
 export function MasterTabs({ panels }: { panels: MasterPanel[] }) {
   const searchParams = useSearchParams();
@@ -42,15 +50,29 @@ export function MasterTabs({ panels }: { panels: MasterPanel[] }) {
 
   return (
     <Tabs value={tab} onValueChange={change}>
-      <TabsList
-        aria-label="Jenis data master"
-        className="grid grid-cols-3 sm:flex"
-      >
+      <div className="flex flex-col gap-1 sm:hidden">
+        <label htmlFor="master-tab" className="text-xs font-bold">
+          Jenis data
+        </label>
+        <select
+          id="master-tab"
+          value={tab}
+          onChange={(e) => change(e.target.value)}
+          className="h-12 w-full rounded-md border-3 border-ink bg-secondary px-3 font-heading text-base font-bold shadow-brutal-sm outline-none"
+        >
+          {panels.map((p) => (
+            <option key={p.key} value={p.key}>
+              {p.label} ({p.active} aktif)
+            </option>
+          ))}
+        </select>
+      </div>
+      <TabsList aria-label="Jenis data master" className="hidden sm:flex">
         {panels.map((p) => {
           const Icon = ICONS[p.key];
           return (
-            <TabsTrigger key={p.key} value={p.key} className="px-2 sm:px-4">
-              <Icon aria-hidden className="hidden sm:block" />
+            <TabsTrigger key={p.key} value={p.key}>
+              <Icon aria-hidden className="hidden md:block" />
               {p.label}
               <span className="rounded-sm border-2 border-ink bg-white px-1.5 font-mono text-xs">
                 {p.active}

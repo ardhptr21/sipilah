@@ -1,11 +1,9 @@
 "use client";
 
-import { useLiveQuery } from "dexie-react-hooks";
-import { AlertTriangle, Save, WifiOff } from "lucide-react";
+import { AlertTriangle, Save } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { v7 as uuidv7 } from "uuid";
-import { useOnline } from "@/components/sync/sync-status";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -16,8 +14,9 @@ import {
 } from "@/lib/intake";
 import { formatKg, netDag, parseKg } from "@/lib/weight";
 import { getMeta, localDb, setMeta } from "@/offline/db";
-import { enqueueIntake, syncNow } from "@/offline/sync-engine";
+import { enqueueRecord } from "@/offline/sync-engine";
 import { CategoryPicker, MethodToggle } from "./pickers";
+import { MasterMissing, useMasterData } from "./use-master-data";
 import { WeightInput } from "./weight-input";
 
 const selectClass =
@@ -45,19 +44,8 @@ export function IntakeForm({
   userId: string;
   facilities: { id: string; name: string }[];
 }) {
-  const ref = useLiveQuery(() => localDb.ref.get(userId), [userId]);
-  const loaded = ref !== undefined;
-  const master = ref?.master;
-  const online = useOnline();
-
-  // First visit on this device: fetch master data, and keep retrying every 5 s
-  // until it arrives (a single failed pull must not leave the form stuck).
-  useEffect(() => {
-    if (!loaded || master || !online) return;
-    void syncNow(userId);
-    const retry = window.setInterval(() => void syncNow(userId), 5000);
-    return () => window.clearInterval(retry);
-  }, [loaded, master, online, userId]);
+  const state = useMasterData(userId);
+  const master = state.status === "ready" ? state.master : undefined;
 
   const [facilityId, setFacilityId] = useState(facilities[0]?.id ?? "");
   const [categoryId, setCategoryId] = useState<string | null>(null);
@@ -196,8 +184,9 @@ export function IntakeForm({
     try {
       const categoryName =
         master?.categories.find((c) => c.id === valid.categoryId)?.name ?? "";
-      await enqueueIntake(
+      await enqueueRecord(
         userId,
+        "intake",
         valid,
         `${categoryName} · ${formatKg(valid.grossDag - valid.tareDag)} kg`,
       );
@@ -217,20 +206,8 @@ export function IntakeForm({
     }
   }
 
-  if (!loaded || (!master && online)) {
-    return <IntakeFormSkeleton />;
-  }
-  if (!master) {
-    return (
-      <div className="flex items-start gap-3 rounded-md border-3 border-ink bg-secondary p-5 shadow-brutal">
-        <WifiOff aria-hidden className="mt-0.5 size-6 shrink-0" />
-        <p>
-          Data kategori dan wilayah belum tersimpan di perangkat ini. Buka
-          halaman ini sekali saat ada sinyal, setelah itu bisa dipakai offline.
-        </p>
-      </div>
-    );
-  }
+  if (state.status === "loading") return <IntakeFormSkeleton />;
+  if (!master) return <MasterMissing what="kategori dan wilayah" />;
 
   return (
     <form

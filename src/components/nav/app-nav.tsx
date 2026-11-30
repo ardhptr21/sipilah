@@ -11,6 +11,7 @@ import {
   Scale,
   Settings,
   Trash2,
+  Truck,
   Users,
 } from "lucide-react";
 import Link from "next/link";
@@ -35,6 +36,7 @@ import { useSignOut } from "./use-sign-out";
 const ICONS: Record<NavIcon, typeof Scale> = {
   catat: ClipboardList,
   terima: Scale,
+  residu: Truck,
   antrean: Inbox,
   ringkasan: LayoutDashboard,
   master: Database,

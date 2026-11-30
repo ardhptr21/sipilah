@@ -1,23 +1,16 @@
 import { createHash } from "node:crypto";
-import { and, between, eq, ne } from "drizzle-orm";
-import type { PgDatabase, PgQueryResultHKT } from "drizzle-orm/pg-core";
-import { type IntakePayload, intakePayloadSchema } from "@/lib/intake";
+import { eq } from "drizzle-orm";
 import { RECORDER_ROLES } from "@/lib/roles";
 import type { OpResult, PushRequest, SyncOp } from "@/lib/sync-protocol";
 import * as schema from "@/server/db/schema";
+import { ENTITY_HANDLERS } from "./entities";
+import type { Db, SyncUser } from "./types";
 
 // Sync push (PRD §12.3). Free of "server-only" so it can be tested against PGlite;
-// the route handler authenticates and passes the user in.
+// the route handler authenticates and passes the user in. Type-specific rules
+// live in ./entities; this file only does the shared protocol.
 
-// biome-ignore lint/suspicious/noExplicitAny: any drizzle pg driver (postgres-js / PGlite)
-type Db = PgDatabase<PgQueryResultHKT, typeof schema, any>;
-
-export type SyncUser = {
-  id: string;
-  memberships: { facilityId: string; role: string }[];
-};
-
-const DUPLICATE_WINDOW_MS = 10 * 60 * 1000;
+export type { SyncUser } from "./types";
 
 /** Stable JSON (sorted keys) so the same payload always hashes the same. */
 export function canonicalJson(value: unknown): string {
@@ -108,20 +101,15 @@ async function processOp(
   const replay = await readLedger(db, op.opId, payloadHash);
   if (replay) return replay;
 
-  // 2. Validate.
-  const parsed = intakePayloadSchema.safeParse(op.payload);
-  if (!parsed.success) {
-    return rejected(
-      op.opId,
-      parsed.error.issues.map((i) => i.message),
-    );
-  }
-  const payload = parsed.data;
+  // 2. Validate with the entity's schema (same rules as on the device).
+  const validated = ENTITY_HANDLERS[op.entity].validate(op.payload);
+  if (!validated.ok) return rejected(op.opId, validated.errors);
+  const record = validated.op;
 
   // 3. Authorize against the *current* membership (revoked users are rejected).
   const canRecord = user.memberships.some(
     (m) =>
-      m.facilityId === payload.facilityId &&
+      m.facilityId === record.facilityId &&
       (RECORDER_ROLES as readonly string[]).includes(m.role),
   );
   if (!canRecord) {
@@ -130,38 +118,13 @@ async function processOp(
     ]);
   }
 
-  const refError = await checkReferences(db, payload);
+  const refError = await record.checkReferences(db);
   if (refError) return rejected(op.opId, [refError]);
 
-  // 4. Apply + record in one transaction.
+  // 4. Apply + record in the ledger, in one transaction.
   try {
     return await db.transaction(async (tx) => {
-      const dupFlag = await looksDuplicate(tx, user.id, payload);
-      const [row] = await tx
-        .insert(schema.intake)
-        .values({
-          id: payload.id,
-          facilityId: payload.facilityId,
-          occurredAt: new Date(payload.occurredAt),
-          serviceAreaId: payload.serviceAreaId,
-          categoryId: payload.categoryId,
-          containerId: payload.containerId,
-          grossDag: payload.grossDag,
-          tareDag: payload.tareDag,
-          method: payload.method,
-          note: payload.note || null,
-          dupFlag,
-          recordedBy: user.id,
-          deviceId,
-          sourceOpId: op.opId,
-        })
-        .returning({
-          id: schema.intake.id,
-          validationStatus: schema.intake.validationStatus,
-          dupFlag: schema.intake.dupFlag,
-          version: schema.intake.version,
-        });
-
+      const row = await record.apply(tx, { user, deviceId, opId: op.opId });
       const result: OpResult = {
         opId: op.opId,
         status: "accepted",
@@ -208,67 +171,4 @@ async function readLedger(
     opId,
     "Catatan ini sudah terkirim dengan isi berbeda. Ajukan koreksi bila perlu.",
   );
-}
-
-async function checkReferences(
-  db: Db,
-  payload: IntakePayload,
-): Promise<string | null> {
-  const [area] = await db
-    .select({
-      facilityId: schema.serviceArea.facilityId,
-      active: schema.serviceArea.active,
-    })
-    .from(schema.serviceArea)
-    .where(eq(schema.serviceArea.id, payload.serviceAreaId))
-    .limit(1);
-  if (!area || area.facilityId !== payload.facilityId) {
-    return "Wilayah asal tidak terdaftar di TPS 3R ini.";
-  }
-
-  const [category] = await db
-    .select({ id: schema.wasteCategory.id })
-    .from(schema.wasteCategory)
-    .where(eq(schema.wasteCategory.id, payload.categoryId))
-    .limit(1);
-  if (!category) return "Kategori sampah tidak dikenal.";
-
-  if (payload.containerId) {
-    const [container] = await db
-      .select({ id: schema.container.id })
-      .from(schema.container)
-      .where(eq(schema.container.id, payload.containerId))
-      .limit(1);
-    if (!container) return "Wadah tidak dikenal.";
-  }
-  // Inactive master data is accepted on purpose: an offline device may hold a
-  // record made before the item was deactivated.
-  return null;
-}
-
-async function looksDuplicate(
-  db: Pick<Db, "select">,
-  userId: string,
-  payload: IntakePayload,
-): Promise<boolean> {
-  const at = new Date(payload.occurredAt).getTime();
-  const [match] = await db
-    .select({ id: schema.intake.id })
-    .from(schema.intake)
-    .where(
-      and(
-        eq(schema.intake.recordedBy, userId),
-        eq(schema.intake.categoryId, payload.categoryId),
-        eq(schema.intake.serviceAreaId, payload.serviceAreaId),
-        eq(schema.intake.netDag, payload.grossDag - payload.tareDag),
-        ne(schema.intake.validationStatus, "dibatalkan"),
-        between(
-          schema.intake.occurredAt,
-          new Date(at - DUPLICATE_WINDOW_MS),
-          new Date(at + DUPLICATE_WINDOW_MS),
-        ),
-      ),
-    )
-    .limit(1);
-  return Boolean(match);
 }

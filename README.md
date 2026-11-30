@@ -80,6 +80,12 @@ docs/               PRD
 - **Every write goes to the outbox first**, then `src/offline/sync-engine.ts` pushes it to `POST /api/sync/push`.
   Op IDs are UUIDv7 and the server keeps a `sync_op` ledger, so retries never duplicate a record.
 - Status is always visible in the header pill; details and retries live in `/app/antrean`.
+- **Adding a new offline record type:**
+  1. Add its name to `SYNC_ENTITIES` and `ENTITY_LABEL` in `src/lib/sync-protocol.ts`.
+  2. Put a shared Zod payload schema in `src/lib/` (it must include `id` and `facilityId`).
+  3. Write a handler with `defineEntity()` in `src/server/sync/entities/`, then register it in `index.ts`. TypeScript fails until the handler is registered.
+  4. Include the table in `recentRecords()` in `src/server/sync/pull.ts`.
+  5. On the device, save it with `enqueueRecord(userId, entity, payload, summary)`.
 
 ## E2E tests
 

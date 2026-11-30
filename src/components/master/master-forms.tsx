@@ -7,12 +7,17 @@ import {
   addAreaAction,
   addCategoryAction,
   addContainerAction,
+  addPartnerAction,
+  addProcessTypeAction,
+  addProductTypeAction,
   type MasterActionState,
+  type MasterKind,
   toggleActiveAction,
 } from "@/app/app/master/actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { PARTNER_TYPE_LABEL, PARTNER_TYPES } from "@/lib/partners";
 
 const selectClass =
   "h-12 w-full rounded-md border-2 border-ink bg-white px-3 text-base outline-none focus-visible:shadow-brutal-sm";
@@ -157,6 +162,82 @@ export function AddAreaForm({
   );
 }
 
+/** Single "name" field, for product and process types. */
+export function AddNamedForm({
+  kind,
+  placeholder,
+}: {
+  kind: "product" | "process";
+  placeholder: string;
+}) {
+  const { ref, formAction, pending } = useResettingAction(
+    kind === "product" ? addProductTypeAction : addProcessTypeAction,
+  );
+  const id = `${kind}-name`;
+  return (
+    <form ref={ref} action={formAction} className="mt-4 grid gap-3">
+      <Field id={id} label="Nama">
+        <Input id={id} name="name" required placeholder={placeholder} />
+      </Field>
+      <AddButton pending={pending} />
+    </form>
+  );
+}
+
+export function AddPartnerForm({
+  facilities,
+}: {
+  facilities: { id: string; name: string; code: string }[];
+}) {
+  const { ref, formAction, pending } = useResettingAction(addPartnerAction);
+  return (
+    <form ref={ref} action={formAction} className="mt-4 grid gap-3">
+      {facilities.length > 1 && (
+        <Field id="partner-facility" label="TPS 3R">
+          <select
+            id="partner-facility"
+            name="facilityId"
+            className={selectClass}
+            defaultValue={facilities[0]?.id}
+          >
+            {facilities.map((f) => (
+              <option key={f.id} value={f.id}>
+                {f.name}
+              </option>
+            ))}
+          </select>
+        </Field>
+      )}
+      {facilities.length === 1 && (
+        <input type="hidden" name="facilityId" value={facilities[0].id} />
+      )}
+      <Field id="partner-name" label="Nama mitra">
+        <Input
+          id="partner-name"
+          name="name"
+          required
+          placeholder="Bank Sampah RW 03"
+        />
+      </Field>
+      <div className="grid grid-cols-2 gap-3">
+        <Field id="partner-type" label="Jenis">
+          <select id="partner-type" name="type" className={selectClass}>
+            {PARTNER_TYPES.map((t) => (
+              <option key={t} value={t}>
+                {PARTNER_TYPE_LABEL[t]}
+              </option>
+            ))}
+          </select>
+        </Field>
+        <Field id="partner-contact" label="Kontak (opsional)">
+          <Input id="partner-contact" name="contact" placeholder="08…" />
+        </Field>
+      </div>
+      <AddButton pending={pending} />
+    </form>
+  );
+}
+
 export function MasterItem({
   kind,
   id,
@@ -165,7 +246,7 @@ export function MasterItem({
   meta,
   swatch,
 }: {
-  kind: "category" | "container" | "area";
+  kind: MasterKind;
   id: string;
   active: boolean;
   title: string;

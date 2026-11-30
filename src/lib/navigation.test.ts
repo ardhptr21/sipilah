@@ -14,6 +14,7 @@ describe("buildNav", () => {
     expect(hrefs(nav.groups)).toEqual([
       "/app/catat",
       "/app/catat/terima",
+      "/app/catat/residu",
       "/app/antrean",
       "/app/pengaturan",
     ]);

@@ -179,6 +179,49 @@ export const serviceArea = pgTable(
   ],
 );
 
+/** Products leaving the facility (kompos, cacahan PET, …). Global, like categories. */
+export const productType = pgTable("product_type", {
+  id: uuid().primaryKey().defaultRandom(),
+  name: text().notNull().unique(),
+  sort: integer().notNull().default(0),
+  active: boolean().notNull().default(true),
+  ...timestamps,
+});
+
+/** Processing methods for batches (pengomposan, pencacahan, …). */
+export const processType = pgTable("process_type", {
+  id: uuid().primaryKey().defaultRandom(),
+  name: text().notNull().unique(),
+  sort: integer().notNull().default(0),
+  active: boolean().notNull().default(true),
+  ...timestamps,
+});
+
+export const partnerType = pgEnum("partner_type", [
+  "pengepul",
+  "bank_sampah",
+  "pengangkut",
+  "tpa",
+]);
+
+/** Recipients of products (FK04) and residue (FK05), per facility. */
+export const partner = pgTable(
+  "partner",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    facilityId: uuid()
+      .notNull()
+      .references(() => facility.id, { onDelete: "restrict" }),
+    name: text().notNull(),
+    type: partnerType().notNull(),
+    contact: text(),
+    sort: integer().notNull().default(0),
+    active: boolean().notNull().default(true),
+    ...timestamps,
+  },
+  (t) => [uniqueIndex("partner_facility_name_uq").on(t.facilityId, t.name)],
+);
+
 // ── Transactions ───────────────────────────────────────────────────────
 
 export const measureMethod = pgEnum("measure_method", [
@@ -236,6 +279,56 @@ export const intake = pgTable(
     index("intake_facility_occurred_idx").on(t.facilityId, t.occurredAt),
     index("intake_facility_status_idx").on(t.facilityId, t.validationStatus),
     index("intake_recorded_by_idx").on(t.recordedBy, t.occurredAt),
+  ],
+);
+
+export const deliveryStatus = pgEnum("delivery_status", [
+  "menunggu_konfirmasi",
+  "diterima",
+  "ditolak_penerima",
+]);
+
+export const proofStatus = pgEnum("proof_status", ["belum_lengkap", "lengkap"]);
+
+/** Residu ke TPA (PRD FK05). Leaves the facility; counted once, at creation. */
+export const residueShipment = pgTable(
+  "residue_shipment",
+  {
+    id: uuid().primaryKey(),
+    facilityId: uuid()
+      .notNull()
+      .references(() => facility.id, { onDelete: "restrict" }),
+    occurredAt: timestamp({ withTimezone: true }).notNull(),
+    receivedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    weightDag: integer().notNull(),
+    method: measureMethod().notNull(),
+    /** Destination: a partner of type `tpa` or `pengangkut`. */
+    partnerId: uuid()
+      .notNull()
+      .references(() => partner.id, { onDelete: "restrict" }),
+    /** Who hauled it (driver / crew), free text: not necessarily an app user. */
+    staffName: text().notNull(),
+    vehicle: text(),
+    note: text(),
+    deliveryStatus: deliveryStatus().notNull().default("menunggu_konfirmasi"),
+    receivedWeightDag: integer(),
+    confirmedAt: timestamp({ withTimezone: true }),
+    proofStatus: proofStatus().notNull().default("belum_lengkap"),
+    dupFlag: boolean().notNull().default(false),
+    recordedBy: text()
+      .notNull()
+      .references(() => user.id, { onDelete: "restrict" }),
+    deviceId: uuid(),
+    validationStatus: validationStatus().notNull().default("menunggu_validasi"),
+    version: integer().notNull().default(1),
+    sourceOpId: uuid().notNull(),
+    ...timestamps,
+  },
+  (t) => [
+    check("residue_shipment_weight_ck", sql`${t.weightDag} > 0`),
+    index("residue_facility_occurred_idx").on(t.facilityId, t.occurredAt),
+    index("residue_facility_status_idx").on(t.facilityId, t.validationStatus),
+    index("residue_recorded_by_idx").on(t.recordedBy, t.occurredAt),
   ],
 );
 

@@ -181,10 +181,11 @@ export function UsersPageSkeleton() {
 export function MasterPageSkeleton() {
   return (
     <Loading label="Memuat data master…" className="flex flex-col gap-6">
-      <div className="flex gap-2 border-b-3 border-ink/15 pb-0">
-        {Array.from({ length: 3 }, (_, i) => (
+      <Skeleton className="h-12 w-full sm:hidden" />
+      <div className="hidden gap-2 border-b-3 border-ink/15 pb-0 sm:flex">
+        {Array.from({ length: 6 }, (_, i) => (
           // biome-ignore lint/suspicious/noArrayIndexKey: static placeholders
-          <Skeleton key={i} className="h-12 w-32 rounded-b-none" />
+          <Skeleton key={i} className="h-12 w-28 rounded-b-none" />
         ))}
       </div>
       <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,22rem)_1fr]">

@@ -11,6 +11,7 @@ import {
 export type NavIcon =
   | "catat"
   | "terima"
+  | "residu"
   | "antrean"
   | "ringkasan"
   | "master"
@@ -55,6 +56,12 @@ const ITEMS = {
     short: "Terima",
     icon: "terima",
   },
+  residu: {
+    href: "/app/catat/residu",
+    label: "Residu ke TPA",
+    short: "Residu",
+    icon: "residu",
+  },
   antrean: {
     href: "/app/antrean",
     label: "Antrean sinkron",
@@ -98,7 +105,7 @@ export function buildNav(user: {
   if (canRecord) {
     groups.push({
       label: "Pencatatan",
-      items: [ITEMS.catat, ITEMS.terima, ITEMS.antrean],
+      items: [ITEMS.catat, ITEMS.terima, ITEMS.residu, ITEMS.antrean],
     });
   }
   if (canManage) {

@@ -1,11 +1,11 @@
 "use client";
 
 import { v7 as uuidv7 } from "uuid";
-import type { IntakePayload } from "@/lib/intake";
 import {
   MAX_OPS_PER_PUSH,
   type PullResponse,
   type PushResponse,
+  type SyncEntity,
   type SyncOp,
 } from "@/lib/sync-protocol";
 import { getDeviceId, localDb, type OutboxItem, setMeta } from "./db";
@@ -267,16 +267,20 @@ export function countUnsent(userId: string) {
     .count();
 }
 
-/** Save an intake on the device first (PRD FK10), then nudge the engine. */
-export async function enqueueIntake(
+/**
+ * Save a new record on the device first (PRD FK10), then nudge the engine.
+ * Works for every offline record type; the payload's `id` is the record ID.
+ */
+export async function enqueueRecord(
   userId: string,
-  payload: IntakePayload,
+  entity: SyncEntity,
+  payload: { id: string },
   summary: string,
 ) {
   const item: OutboxItem = {
     opId: uuidv7(),
     userId,
-    entity: "intake",
+    entity,
     kind: "create",
     entityId: payload.id,
     payload,

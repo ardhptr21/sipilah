@@ -164,6 +164,27 @@ const CONTAINERS: { name: string; tareDag: number }[] = [
 
 const SERVICE_AREAS = ["RW 01", "RW 02", "RW 03", "RW 04", "RW 05"];
 
+const PRODUCT_TYPES = [
+  "Kompos",
+  "Cacahan PET",
+  "Plastik terpilah",
+  "Kertas & kardus terpilah",
+  "Logam terpilah",
+];
+
+const PROCESS_TYPES = ["Pengomposan", "Pencacahan plastik", "Pemilahan lanjut"];
+
+// Placeholder partners; TPA Jatibarang is the real default residue destination.
+const PARTNERS: {
+  name: string;
+  type: "tpa" | "pengangkut" | "pengepul" | "bank_sampah";
+}[] = [
+  { name: "TPA Jatibarang", type: "tpa" },
+  { name: "Armada DLH (contoh)", type: "pengangkut" },
+  { name: "Pengepul (contoh)", type: "pengepul" },
+  { name: "Bank Sampah (contoh)", type: "bank_sampah" },
+];
+
 async function ensureMasterData(facilityId: string) {
   const insertedCategories = await db
     .insert(schema.wasteCategory)
@@ -187,8 +208,26 @@ async function ensureMasterData(facilityId: string) {
     .onConflictDoNothing()
     .returning({ id: schema.serviceArea.id });
 
+  const insertedProducts = await db
+    .insert(schema.productType)
+    .values(PRODUCT_TYPES.map((name, sort) => ({ name, sort })))
+    .onConflictDoNothing({ target: schema.productType.name })
+    .returning({ id: schema.productType.id });
+
+  const insertedProcesses = await db
+    .insert(schema.processType)
+    .values(PROCESS_TYPES.map((name, sort) => ({ name, sort })))
+    .onConflictDoNothing({ target: schema.processType.name })
+    .returning({ id: schema.processType.id });
+
+  const insertedPartners = await db
+    .insert(schema.partner)
+    .values(PARTNERS.map((p, sort) => ({ ...p, facilityId, sort })))
+    .onConflictDoNothing()
+    .returning({ id: schema.partner.id });
+
   console.log(
-    `✓ master data: +${insertedCategories.length} categories, +${missingContainers.length} containers, +${insertedAreas.length} areas`,
+    `✓ master data: +${insertedCategories.length} categories, +${missingContainers.length} containers, +${insertedAreas.length} areas, +${insertedProducts.length} products, +${insertedProcesses.length} processes, +${insertedPartners.length} partners`,
   );
 }
 
