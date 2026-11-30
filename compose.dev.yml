@@ -1,0 +1,49 @@
+# Local development services only: PostgreSQL + RustFS (S3-compatible).
+# The Next.js app runs on the host with `bun run dev`.
+#
+#   docker compose -f compose.dev.yml up -d      # start
+#   docker compose -f compose.dev.yml down       # stop (data is kept in named volumes)
+#   docker compose -f compose.dev.yml down -v    # stop and DELETE all dev data
+#
+# Values come from .env (copy .env.example). Ports bind to 127.0.0.1 only.
+# Development only: production RustFS hardening is in docs/PRD.md §11.4.
+
+name: sipilah-dev
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-sipilah}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-sipilah}
+      POSTGRES_DB: ${POSTGRES_DB:-sipilah}
+      TZ: UTC
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-sipilah} -d ${POSTGRES_DB:-sipilah}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  rustfs:
+    image: rustfs/rustfs:1.0.7
+    restart: unless-stopped
+    command: /data
+    environment:
+      # Root credentials for the local instance. Never use the default "rustfsadmin".
+      RUSTFS_ACCESS_KEY: ${RUSTFS_ROOT_ACCESS_KEY:-sipilah-dev}
+      RUSTFS_SECRET_KEY: ${RUSTFS_ROOT_SECRET_KEY:-sipilah-dev-secret}
+      # CORS intentionally unset: browsers never call RustFS (the app proxies photos).
+    ports:
+      - "127.0.0.1:${RUSTFS_API_PORT:-9000}:9000"      # S3 API (used by the app on the host)
+      - "127.0.0.1:${RUSTFS_CONSOLE_PORT:-9001}:9001"  # web console
+    volumes:
+      - rustfs-data:/data
+
+volumes:
+  postgres-data:
+  rustfs-data:
