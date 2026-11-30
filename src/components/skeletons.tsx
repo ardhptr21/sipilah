@@ -14,10 +14,11 @@ function Loading({
   children: React.ReactNode;
 }) {
   return (
-    <div role="status" aria-live="polite" className={className}>
+    // <output> has the implicit "status" role: announced once, politely.
+    <output aria-live="polite" className={`block ${className ?? ""}`}>
       <span className="sr-only">{label}</span>
       {children}
-    </div>
+    </output>
   );
 }
 
@@ -176,11 +177,36 @@ export function UsersPageSkeleton() {
   );
 }
 
-/** Header user button. */
-export function HeaderUserSkeleton() {
+/** /app/master: tab strip + form card + list card. */
+export function MasterPageSkeleton() {
   return (
-    <Loading label="Memuat akun…">
-      <Skeleton className="h-9 w-36" />
+    <Loading label="Memuat data master…" className="flex flex-col gap-6">
+      <div className="flex gap-2 border-b-3 border-ink/15 pb-0">
+        {Array.from({ length: 3 }, (_, i) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: static placeholders
+          <Skeleton key={i} className="h-12 w-32 rounded-b-none" />
+        ))}
+      </div>
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,22rem)_1fr]">
+        <CardShell className="p-6">
+          <Skeleton className="h-7 w-40" />
+          <Skeleton className="mt-2 h-4 w-full" />
+          <div className="mt-5 flex flex-col gap-4">
+            <FieldSkeleton />
+            <FieldSkeleton />
+            <Skeleton className="h-11 w-full" />
+          </div>
+        </CardShell>
+        <CardShell>
+          <Skeleton className="h-7 w-44" />
+          <div className="mt-4 grid gap-2 sm:grid-cols-2">
+            {Array.from({ length: 6 }, (_, i) => (
+              // biome-ignore lint/suspicious/noArrayIndexKey: static placeholders
+              <Skeleton key={i} className="h-14" />
+            ))}
+          </div>
+        </CardShell>
+      </div>
     </Loading>
   );
 }

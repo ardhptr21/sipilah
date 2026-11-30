@@ -2,6 +2,11 @@
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
+/* Category / status colours are chosen from data (e.g. `bg-${colorToken}`), so
+   Tailwind can't see them in source: generate them explicitly. */
+@source inline("bg-cat-{organik,plastik,kertas,logam,kaca,residu,b3}");
+@source inline("bg-status-{dilaporkan,diverifikasi,ditangani,selesai}");
+
 /* SiPilah 3R: Neo Brutalism theme (PRD §15). Light only for v1; no .dark block until designed. */
 
 :root {

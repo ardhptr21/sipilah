@@ -4,11 +4,11 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "next build",
+    "build": "next build && serwist build serwist.config.mjs",
     "start": "next start",
     "lint": "biome check",
     "format": "biome format --write",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.sw.json",
     "test": "bun test src",
     "e2e": "playwright test",
     "services:up": "docker compose -f compose.dev.yml up -d",
@@ -18,7 +18,8 @@
     "db:push": "drizzle-kit push",
     "db:studio": "drizzle-kit studio",
     "storage:setup": "bun run scripts/storage-setup.ts",
-    "db:seed": "bun run scripts/seed.ts"
+    "db:seed": "bun run scripts/seed.ts",
+    "build:sw": "serwist build serwist.config.mjs"
   },
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1181.0",
@@ -53,12 +54,14 @@
     "@biomejs/biome": "2.4.2",
     "@electric-sql/pglite": "^0.6.1",
     "@playwright/test": "^1.65.1",
+    "@serwist/cli": "^9.6.0",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/bun": "^1.4.5",
     "@types/node": "^20",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "drizzle-kit": "^0.31.11",
+    "esbuild": "^0.28.2",
     "serwist": "^9.6.0",
     "tailwindcss": "4.3.3",
     "typescript": "^5"

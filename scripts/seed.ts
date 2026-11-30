@@ -122,10 +122,81 @@ async function ensureMembership(
     .onConflictDoNothing();
 }
 
+// Master data defaults (PRD FK12). Starting points only: replace with the pilot
+// site's real categories, containers and tare weights once surveyed (PRD Q5).
+const CATEGORIES: {
+  code: string;
+  name: string;
+  group: "organik" | "anorganik" | "residu" | "b3";
+  colorToken: string;
+}[] = [
+  { code: "ORG", name: "Organik", group: "organik", colorToken: "cat-organik" },
+  {
+    code: "PLS",
+    name: "Plastik",
+    group: "anorganik",
+    colorToken: "cat-plastik",
+  },
+  {
+    code: "KRT",
+    name: "Kertas & kardus",
+    group: "anorganik",
+    colorToken: "cat-kertas",
+  },
+  { code: "LGM", name: "Logam", group: "anorganik", colorToken: "cat-logam" },
+  { code: "KCA", name: "Kaca", group: "anorganik", colorToken: "cat-kaca" },
+  {
+    code: "CMP",
+    name: "Campuran (belum dipilah)",
+    group: "residu",
+    colorToken: "cat-residu",
+  },
+  { code: "B3", name: "B3 rumah tangga", group: "b3", colorToken: "cat-b3" },
+];
+
+const CONTAINERS: { name: string; tareDag: number }[] = [
+  { name: "Tanpa wadah", tareDag: 0 },
+  { name: "Karung kecil", tareDag: 20 },
+  { name: "Karung besar", tareDag: 40 },
+  { name: "Ember", tareDag: 120 },
+  { name: "Tong 120 L", tareDag: 950 },
+];
+
+const SERVICE_AREAS = ["RW 01", "RW 02", "RW 03", "RW 04", "RW 05"];
+
+async function ensureMasterData(facilityId: string) {
+  const insertedCategories = await db
+    .insert(schema.wasteCategory)
+    .values(CATEGORIES.map((c, i) => ({ ...c, sort: i })))
+    .onConflictDoNothing({ target: schema.wasteCategory.code })
+    .returning({ id: schema.wasteCategory.id });
+
+  const existingContainers = await db
+    .select({ name: schema.container.name })
+    .from(schema.container);
+  const missingContainers = CONTAINERS.filter(
+    (c) => !existingContainers.some((e) => e.name === c.name),
+  );
+  if (missingContainers.length > 0) {
+    await db.insert(schema.container).values(missingContainers);
+  }
+
+  const insertedAreas = await db
+    .insert(schema.serviceArea)
+    .values(SERVICE_AREAS.map((name, sort) => ({ facilityId, name, sort })))
+    .onConflictDoNothing()
+    .returning({ id: schema.serviceArea.id });
+
+  console.log(
+    `✓ master data: +${insertedCategories.length} categories, +${missingContainers.length} containers, +${insertedAreas.length} areas`,
+  );
+}
+
 const credentials: string[] = [];
 
 try {
   const pilot = await ensureFacility();
+  await ensureMasterData(pilot.id);
 
   const adminUsername = (
     process.env.SEED_ADMIN_USERNAME || "admin"

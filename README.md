@@ -38,11 +38,13 @@ Stop with `bun run services:down` (data stays in Docker volumes). `docker compos
 
 | Script | What it does |
 |---|---|
-| `dev` / `build` / `start` | Next.js |
+| `dev` / `start` | Next.js (the service worker is not registered in dev) |
+| `build` | `next build` + `serwist build` → `public/sw.js` |
+| `build:sw` | Rebuild only the service worker |
 | `lint` / `format` | Biome check / format |
-| `typecheck` | `tsc --noEmit` |
+| `typecheck` | App + service worker (`tsconfig.sw.json`) |
 | `test` | Unit tests with `bun test` |
-| `e2e` | Playwright |
+| `e2e` | Playwright against a running prod build on :3123 (see below) |
 | `services:up` / `services:down` | Local Postgres + RustFS |
 | `db:generate` / `db:migrate` / `db:push` / `db:studio` | Drizzle Kit |
 | `storage:setup` | Create the bucket on RustFS (idempotent) |
@@ -54,7 +56,10 @@ Stop with `bun run services:down` (data stays in Docker volumes). `docker compos
 src/app/            routes (App Router), globals.css (Neo Brutalism tokens), manifest.ts
 src/components/ui/  shadcn components, restyled (PRD §15.6)
 src/lib/            shared helpers (weight.ts: integer dekagrams, id-ID format)
-src/server/         server-only: env.ts, db/ (Drizzle), storage/s3.ts (RustFS)
+src/offline/        device storage (Dexie) + sync engine
+src/sw.ts           service worker source
+src/server/         server-only: env.ts, auth/, db/ (Drizzle), storage/s3.ts (RustFS), sync/ (push/pull)
+tests/e2e/          Playwright
 scripts/            storage-setup.ts
 docs/               PRD
 ```
@@ -67,6 +72,24 @@ docs/               PRD
   `requireUser()`, `requireRole(roles, facilityId?)`, `requireAdmin()` for pages/actions; `authorizeRequest(req, rule)` for route handlers (401/403).
 - Sessions last 30 days (offline PWA shifts). Sign-in is rate-limited to 5/min.
 - `GET /api/sesi` returns the current user + memberships for the PWA.
+
+## Offline & sync (PRD FK10, §12)
+
+- **Service worker:** `src/sw.ts`, built by Serwist in configurator mode (Turbopack-compatible) after `next build`. Production only.
+- **Device storage:** Dexie database `sipilah` (`src/offline/db.ts`): `outbox`, `records`, `ref` (master data), `meta`.
+- **Every write goes to the outbox first**, then `src/offline/sync-engine.ts` pushes it to `POST /api/sync/push`.
+  Op IDs are UUIDv7 and the server keeps a `sync_op` ledger, so retries never duplicate a record.
+- Status is always visible in the header pill; details and retries live in `/app/antrean`.
+
+## E2E tests
+
+```bash
+bun run build
+BETTER_AUTH_URL=http://localhost:3123 bun run start -p 3123   # separate terminal
+bun run e2e                     # uses installed Edge; PW_CHANNEL=chrome to switch
+```
+
+The suite signs in once as `petugas.demo` and writes synthetic intakes to the configured database.
 
 ## Conventions
 

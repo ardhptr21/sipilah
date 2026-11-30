@@ -1,0 +1,213 @@
+"use client";
+
+import { Plus, Power } from "lucide-react";
+import { useActionState, useCallback, useEffect, useRef } from "react";
+import { toast } from "sonner";
+import {
+  addAreaAction,
+  addCategoryAction,
+  addContainerAction,
+  type MasterActionState,
+  toggleActiveAction,
+} from "@/app/app/master/actions";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+
+const selectClass =
+  "h-12 w-full rounded-md border-2 border-ink bg-white px-3 text-base outline-none focus-visible:shadow-brutal-sm";
+
+function useToast(state: MasterActionState, onSuccess?: () => void) {
+  useEffect(() => {
+    if (!state) return;
+    if (state.ok) {
+      toast.success(state.message);
+      onSuccess?.();
+    } else {
+      toast.error(state.message);
+    }
+  }, [state, onSuccess]);
+}
+
+function useResettingAction(
+  action: (s: MasterActionState, f: FormData) => Promise<MasterActionState>,
+) {
+  const ref = useRef<HTMLFormElement>(null);
+  const [state, formAction, pending] = useActionState(action, null);
+  const reset = useCallback(() => ref.current?.reset(), []);
+  useToast(state, reset);
+  return { ref, formAction, pending };
+}
+
+function Field({
+  id,
+  label,
+  children,
+}: {
+  id: string;
+  label: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="flex flex-col gap-1">
+      <Label htmlFor={id} className="text-xs">
+        {label}
+      </Label>
+      {children}
+    </div>
+  );
+}
+
+function AddButton({ pending }: { pending: boolean }) {
+  return (
+    <Button type="submit" variant="secondary" disabled={pending}>
+      <Plus aria-hidden /> Tambah
+    </Button>
+  );
+}
+
+export function AddCategoryForm() {
+  const { ref, formAction, pending } = useResettingAction(addCategoryAction);
+  return (
+    <form ref={ref} action={formAction} className="mt-4 grid gap-3">
+      <div className="grid grid-cols-[6rem_1fr] gap-3">
+        <Field id="cat-code" label="Kode">
+          <Input id="cat-code" name="code" required maxLength={8} />
+        </Field>
+        <Field id="cat-name" label="Nama">
+          <Input id="cat-name" name="name" required />
+        </Field>
+      </div>
+      <div className="grid grid-cols-2 gap-3">
+        <Field id="cat-group" label="Kelompok">
+          <select id="cat-group" name="group" className={selectClass}>
+            <option value="organik">Organik</option>
+            <option value="anorganik">Anorganik</option>
+            <option value="residu">Residu</option>
+            <option value="b3">B3</option>
+          </select>
+        </Field>
+        <Field id="cat-color" label="Warna">
+          <select id="cat-color" name="colorToken" className={selectClass}>
+            <option value="cat-organik">Hijau (organik)</option>
+            <option value="cat-plastik">Biru (plastik)</option>
+            <option value="cat-kertas">Kuning (kertas)</option>
+            <option value="cat-logam">Abu (logam)</option>
+            <option value="cat-kaca">Toska (kaca)</option>
+            <option value="cat-residu">Merah (residu)</option>
+            <option value="cat-b3">Oranye (B3)</option>
+          </select>
+        </Field>
+      </div>
+      <AddButton pending={pending} />
+    </form>
+  );
+}
+
+export function AddContainerForm() {
+  const { ref, formAction, pending } = useResettingAction(addContainerAction);
+  return (
+    <form ref={ref} action={formAction} className="mt-4 grid gap-3">
+      <div className="grid grid-cols-[1fr_7rem] gap-3">
+        <Field id="ctr-name" label="Nama wadah">
+          <Input id="ctr-name" name="name" required />
+        </Field>
+        <Field id="ctr-tare" label="Tara (kg)">
+          <Input
+            id="ctr-tare"
+            name="tareKg"
+            inputMode="decimal"
+            required
+            placeholder="0,40"
+          />
+        </Field>
+      </div>
+      <AddButton pending={pending} />
+    </form>
+  );
+}
+
+export function AddAreaForm({
+  facilities,
+}: {
+  facilities: { id: string; name: string; code: string }[];
+}) {
+  const { ref, formAction, pending } = useResettingAction(addAreaAction);
+  return (
+    <form ref={ref} action={formAction} className="mt-4 grid gap-3">
+      <Field id="area-facility" label="TPS 3R">
+        <select
+          id="area-facility"
+          name="facilityId"
+          className={selectClass}
+          defaultValue={facilities[0]?.id}
+        >
+          {facilities.map((f) => (
+            <option key={f.id} value={f.id}>
+              {f.name}
+            </option>
+          ))}
+        </select>
+      </Field>
+      <Field id="area-name" label="Nama wilayah (RT/RW, kelurahan)">
+        <Input id="area-name" name="name" required placeholder="RW 06" />
+      </Field>
+      <AddButton pending={pending} />
+    </form>
+  );
+}
+
+export function MasterItem({
+  kind,
+  id,
+  active,
+  title,
+  meta,
+  swatch,
+}: {
+  kind: "category" | "container" | "area";
+  id: string;
+  active: boolean;
+  title: string;
+  meta: string;
+  swatch?: string;
+}) {
+  const [state, formAction, pending] = useActionState(toggleActiveAction, null);
+  useToast(state);
+  return (
+    <li
+      className={`flex items-center gap-3 rounded-md border-2 border-ink p-2 ${active ? "bg-white" : "bg-muted"}`}
+    >
+      {swatch && (
+        <span
+          aria-hidden
+          className={`size-6 shrink-0 rounded-sm border-2 border-ink ${swatch}`}
+        />
+      )}
+      <div className="min-w-0 flex-1">
+        <p className={`truncate font-bold ${active ? "" : "line-through"}`}>
+          {title}
+        </p>
+        <p className="truncate font-mono text-xs text-muted-foreground">
+          {meta}
+          {!active && " · nonaktif"}
+        </p>
+      </div>
+      <form action={formAction}>
+        <input type="hidden" name="kind" value={kind} />
+        <input type="hidden" name="id" value={id} />
+        <input type="hidden" name="active" value={active ? "false" : "true"} />
+        <Button
+          type="submit"
+          size="icon-sm"
+          variant={active ? "neutral" : "default"}
+          disabled={pending}
+          aria-label={active ? `Nonaktifkan ${title}` : `Aktifkan ${title}`}
+          title={active ? "Nonaktifkan" : "Aktifkan"}
+        >
+          <Power aria-hidden />
+        </Button>
+      </form>
+    </li>
+  );
+}

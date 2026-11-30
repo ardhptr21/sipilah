@@ -1,7 +1,10 @@
+import { sql } from "drizzle-orm";
 import {
   boolean,
+  check,
   index,
   integer,
+  jsonb,
   pgEnum,
   pgTable,
   text,
@@ -155,5 +158,111 @@ export const container = pgTable("container", {
   name: text().notNull(),
   tareDag: integer().notNull(),
   active: boolean().notNull().default(true),
+  ...timestamps,
+});
+
+export const serviceArea = pgTable(
+  "service_area",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    facilityId: uuid()
+      .notNull()
+      .references(() => facility.id, { onDelete: "restrict" }),
+    // RT/RW or kelurahan level only — never household data (PRD NFK10).
+    name: text().notNull(),
+    sort: integer().notNull().default(0),
+    active: boolean().notNull().default(true),
+    ...timestamps,
+  },
+  (t) => [
+    uniqueIndex("service_area_facility_name_uq").on(t.facilityId, t.name),
+  ],
+);
+
+// ── Transactions ───────────────────────────────────────────────────────
+
+export const measureMethod = pgEnum("measure_method", [
+  "ditimbang",
+  "perkiraan",
+]);
+
+export const validationStatus = pgEnum("validation_status", [
+  "menunggu_validasi",
+  "tervalidasi",
+  "ditolak",
+  "dibatalkan",
+]);
+
+/** Penerimaan (PRD FK02). `id` is the UUIDv7 generated on the device. */
+export const intake = pgTable(
+  "intake",
+  {
+    id: uuid().primaryKey(),
+    facilityId: uuid()
+      .notNull()
+      .references(() => facility.id, { onDelete: "restrict" }),
+    occurredAt: timestamp({ withTimezone: true }).notNull(),
+    receivedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    serviceAreaId: uuid()
+      .notNull()
+      .references(() => serviceArea.id, { onDelete: "restrict" }),
+    categoryId: uuid()
+      .notNull()
+      .references(() => wasteCategory.id, { onDelete: "restrict" }),
+    containerId: uuid().references(() => container.id, {
+      onDelete: "restrict",
+    }),
+    grossDag: integer().notNull(),
+    tareDag: integer().notNull(),
+    netDag: integer().notNull().generatedAlwaysAs(sql`gross_dag - tare_dag`),
+    method: measureMethod().notNull(),
+    note: text(),
+    /** Soft duplicate warning (same user/category/area/net within 10 min). */
+    dupFlag: boolean().notNull().default(false),
+    recordedBy: text()
+      .notNull()
+      .references(() => user.id, { onDelete: "restrict" }),
+    deviceId: uuid(),
+    validationStatus: validationStatus().notNull().default("menunggu_validasi"),
+    version: integer().notNull().default(1),
+    sourceOpId: uuid().notNull(),
+    ...timestamps,
+  },
+  (t) => [
+    check(
+      "intake_weights_ck",
+      sql`${t.tareDag} >= 0 AND ${t.tareDag} <= ${t.grossDag}`,
+    ),
+    index("intake_facility_occurred_idx").on(t.facilityId, t.occurredAt),
+    index("intake_facility_status_idx").on(t.facilityId, t.validationStatus),
+    index("intake_recorded_by_idx").on(t.recordedBy, t.occurredAt),
+  ],
+);
+
+// ── Sync (PRD §12) ─────────────────────────────────────────────────────
+
+/** Idempotency ledger: one row per processed op. Same opId → same result. */
+export const syncOp = pgTable("sync_op", {
+  opId: uuid().primaryKey(),
+  userId: text()
+    .notNull()
+    .references(() => user.id, { onDelete: "restrict" }),
+  deviceId: uuid().notNull(),
+  entity: text().notNull(),
+  payloadHash: text().notNull(),
+  result: jsonb().notNull(),
+  receivedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+});
+
+/** Devices seen by the sync API; feeds "last sync" + "known pending" (FK08). */
+export const device = pgTable("device", {
+  id: uuid().primaryKey(),
+  userId: text()
+    .notNull()
+    .references(() => user.id, { onDelete: "cascade" }),
+  userAgent: text(),
+  lastSeenAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  lastSyncAt: timestamp({ withTimezone: true }),
+  reportedPending: integer().notNull().default(0),
   ...timestamps,
 });

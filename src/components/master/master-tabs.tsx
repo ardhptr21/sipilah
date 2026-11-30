@@ -1,0 +1,95 @@
+"use client";
+
+import { Box, MapPin, Tags } from "lucide-react";
+import { useSearchParams } from "next/navigation";
+import { useState } from "react";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+
+const ICONS = { kategori: Tags, wadah: Box, wilayah: MapPin } as const;
+
+export type MasterTabKey = keyof typeof ICONS;
+
+export type MasterPanel = {
+  key: MasterTabKey;
+  label: string;
+  total: number;
+  active: number;
+  description: string;
+  form: React.ReactNode;
+  list: React.ReactNode;
+};
+
+/**
+ * Data master as tabs: one dataset at a time, full width (form left, list right).
+ * The open tab lives in `?tab=` so it survives reloads and can be linked.
+ */
+export function MasterTabs({ panels }: { panels: MasterPanel[] }) {
+  const searchParams = useSearchParams();
+  const requested = searchParams.get("tab");
+  const [tab, setTab] = useState<string>(
+    panels.some((p) => p.key === requested)
+      ? (requested as string)
+      : panels[0].key,
+  );
+
+  function change(value: string) {
+    setTab(value);
+    const url = new URL(window.location.href);
+    url.searchParams.set("tab", value);
+    // Native history API: updates the URL without a server round trip.
+    window.history.replaceState(null, "", url);
+  }
+
+  return (
+    <Tabs value={tab} onValueChange={change}>
+      <TabsList
+        aria-label="Jenis data master"
+        className="grid grid-cols-3 sm:flex"
+      >
+        {panels.map((p) => {
+          const Icon = ICONS[p.key];
+          return (
+            <TabsTrigger key={p.key} value={p.key} className="px-2 sm:px-4">
+              <Icon aria-hidden className="hidden sm:block" />
+              {p.label}
+              <span className="rounded-sm border-2 border-ink bg-white px-1.5 font-mono text-xs">
+                {p.active}
+              </span>
+            </TabsTrigger>
+          );
+        })}
+      </TabsList>
+
+      {panels.map((p) => (
+        <TabsContent key={p.key} value={p.key}>
+          <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,22rem)_1fr]">
+            {/* On phones the list comes first: looking things up is more common than adding. */}
+            <section className="order-2 rounded-md border-3 border-ink bg-card p-5 shadow-brutal lg:sticky lg:top-6 lg:order-1">
+              <h2 className="text-xl">Tambah {p.label.toLowerCase()}</h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {p.description}
+              </p>
+              {p.form}
+            </section>
+            <section className="order-1 rounded-md border-3 border-ink bg-card p-5 shadow-brutal lg:order-2">
+              <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <h2 className="text-xl">Daftar {p.label.toLowerCase()}</h2>
+                <p className="font-mono text-sm text-muted-foreground">
+                  {p.active} aktif
+                  {p.total > p.active && ` · ${p.total - p.active} nonaktif`}
+                </p>
+              </div>
+              {p.total === 0 ? (
+                <p className="mt-4 rounded-md border-2 border-dashed border-ink/40 p-6 text-center text-muted-foreground">
+                  Belum ada data. Tambahkan lewat formulir di samping.
+                </p>
+              ) : (
+                <ul className="mt-4 grid gap-2 sm:grid-cols-2">{p.list}</ul>
+              )}
+            </section>
+          </div>
+        </TabsContent>
+      ))}
+    </Tabs>
+  );
+}
