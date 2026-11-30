@@ -121,9 +121,7 @@
         "facility_code_unique": {
           "name": "facility_code_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "code"
-          ]
+          "columns": ["code"]
         }
       },
       "policies": {},
@@ -202,9 +200,7 @@
         "waste_category_code_unique": {
           "name": "waste_category_code_unique",
           "nullsNotDistinct": false,
-          "columns": [
-            "code"
-          ]
+          "columns": ["code"]
         }
       },
       "policies": {},
@@ -216,12 +212,7 @@
     "public.waste_group": {
       "name": "waste_group",
       "schema": "public",
-      "values": [
-        "organik",
-        "anorganik",
-        "residu",
-        "b3"
-      ]
+      "values": ["organik", "anorganik", "residu", "b3"]
     }
   },
   "schemas": {},

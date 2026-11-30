@@ -6,6 +6,19 @@ const schema = z.object({
   DATABASE_URL: z.url(),
   BETTER_AUTH_SECRET: z.string().min(16),
   BETTER_AUTH_URL: z.url(),
+  // Extra origins allowed to call the auth API, comma-separated
+  // (e.g. the dev machine's LAN address when testing on a phone).
+  TRUSTED_ORIGINS: z
+    .string()
+    .optional()
+    .transform((v) =>
+      v
+        ? v
+            .split(",")
+            .map((s) => s.trim())
+            .filter(Boolean)
+        : [],
+    ),
   S3_ENDPOINT: z.url(),
   S3_REGION: z.string().default("us-east-1"),
   S3_BUCKET: z.string().min(3),
