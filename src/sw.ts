@@ -31,7 +31,28 @@ const serwist = new Serwist({
         sameOrigin && url.pathname.startsWith("/api/"),
       handler: new NetworkOnly(),
     },
-    // Signed-in pages: network first, fall back to the last copy when offline.
+    // Capture pages (forms + Antrean): their data lives in IndexedDB, so the cached
+    // shell is just as good. Weak signal: give up on the network after 3 s.
+    {
+      matcher: ({ request, sameOrigin, url }) =>
+        sameOrigin &&
+        request.mode === "navigate" &&
+        (url.pathname.startsWith("/app/catat/") ||
+          url.pathname === "/app/catat" ||
+          url.pathname === "/app/antrean"),
+      handler: new NetworkFirst({
+        cacheName: APP_PAGES_CACHE,
+        networkTimeoutSeconds: 3,
+        plugins: [
+          new ExpirationPlugin({
+            maxEntries: 32,
+            maxAgeSeconds: 60 * 60 * 24 * 14,
+          }),
+        ],
+      }),
+    },
+    // Server-data pages (validasi, neraca, ringkasan, catatan, …): never show a
+    // stale copy just because the server is slow; the cache is only for offline.
     {
       matcher: ({ request, sameOrigin, url }) =>
         sameOrigin &&
@@ -39,7 +60,6 @@ const serwist = new Serwist({
         url.pathname.startsWith("/app"),
       handler: new NetworkFirst({
         cacheName: APP_PAGES_CACHE,
-        networkTimeoutSeconds: 3,
         plugins: [
           new ExpirationPlugin({
             maxEntries: 32,

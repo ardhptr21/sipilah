@@ -16,6 +16,7 @@ describe("buildNav", () => {
       "/app/catat/terima",
       "/app/antrean",
       "/app/konfirmasi",
+      "/app/catatan",
       "/app/pengaturan",
     ]);
     expect(nav.primary?.href).toBe("/app/catat/terima");
@@ -33,7 +34,11 @@ describe("buildNav", () => {
       isAdmin: false,
       memberships: [{ role: "pemantau_dlh", facilityName: facility }],
     });
-    expect(hrefs(nav.groups)).toEqual(["/app/ringkasan", "/app/pengaturan"]);
+    expect(hrefs(nav.groups)).toEqual([
+      "/app/ringkasan",
+      "/app/neraca",
+      "/app/pengaturan",
+    ]);
     expect(nav.primary).toBeNull();
   });
 
@@ -45,6 +50,7 @@ describe("buildNav", () => {
     const all = hrefs(nav.groups);
     expect(all).toContain("/app/ringkasan");
     expect(all).toContain("/app/master");
+    expect(all).toContain("/app/validasi");
     expect(all).not.toContain("/app/admin/pengguna");
     expect(nav.tabs.length).toBeLessThanOrEqual(4);
   });
@@ -52,6 +58,9 @@ describe("buildNav", () => {
   test("admin without facility: management + account", () => {
     const nav = buildNav({ isAdmin: true, memberships: [] });
     expect(hrefs(nav.groups)).toEqual([
+      "/app/ringkasan",
+      "/app/neraca",
+      "/app/validasi",
       "/app/master",
       "/app/admin/pengguna",
       "/app/pengaturan",

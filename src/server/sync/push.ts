@@ -1,7 +1,14 @@
 import { createHash } from "node:crypto";
 import { eq } from "drizzle-orm";
+import type { RecordType } from "@/lib/records";
 import { RECORDER_ROLES } from "@/lib/roles";
-import type { OpResult, PushRequest, SyncOp } from "@/lib/sync-protocol";
+import type {
+  OpResult,
+  PushRequest,
+  SyncEntity,
+  SyncOp,
+} from "@/lib/sync-protocol";
+import { writeAudit } from "@/server/audit";
 import * as schema from "@/server/db/schema";
 import { ENTITY_HANDLERS } from "./entities";
 import { type Db, OpRejected, type SyncUser } from "./types";
@@ -11,6 +18,17 @@ import { type Db, OpRejected, type SyncUser } from "./types";
 // live in ./entities; this file only does the shared protocol.
 
 export type { SyncUser } from "./types";
+
+/** Audit trail entry per sync op: which record it touched and how (FK09). */
+const AUDIT_ACTION: Record<SyncEntity, [RecordType, string]> = {
+  intake: ["intake", "buat"],
+  residue_shipment: ["residue_shipment", "buat"],
+  distribution: ["distribution", "buat"],
+  batch_start: ["batch", "mulai"],
+  batch_finish: ["batch", "selesai"],
+  loss: ["loss", "buat"],
+  stock_count: ["stock_count", "buat"],
+};
 
 /** Stable JSON (sorted keys) so the same payload always hashes the same. */
 export function canonicalJson(value: unknown): string {
@@ -125,6 +143,16 @@ async function processOp(
   try {
     return await db.transaction(async (tx) => {
       const row = await record.apply(tx, { user, deviceId, opId: op.opId });
+      const [entityType, action] = AUDIT_ACTION[op.entity];
+      await writeAudit(tx, {
+        facilityId: record.facilityId,
+        entityType,
+        entityId: row.id,
+        action,
+        after: op.payload,
+        actorUserId: user.id,
+        opId: op.opId,
+      });
       const result: OpResult = {
         opId: op.opId,
         status: "accepted",

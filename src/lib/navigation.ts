@@ -15,6 +15,9 @@ export type NavIcon =
   | "konfirmasi"
   | "antrean"
   | "ringkasan"
+  | "neraca"
+  | "validasi"
+  | "catatan"
   | "master"
   | "pengguna"
   | "pengaturan";
@@ -44,6 +47,23 @@ const ITEMS = {
     href: "/app/ringkasan",
     label: "Ringkasan",
     icon: "ringkasan",
+  },
+  neraca: {
+    href: "/app/neraca",
+    label: "Neraca massa",
+    short: "Neraca",
+    icon: "neraca",
+  },
+  validasi: {
+    href: "/app/validasi",
+    label: "Validasi",
+    icon: "validasi",
+  },
+  catatan: {
+    href: "/app/catatan",
+    label: "Catatan saya",
+    short: "Catatan",
+    icon: "catatan",
   },
   catat: {
     href: "/app/catat",
@@ -106,27 +126,44 @@ export function buildNav(user: {
   const canManage = user.isAdmin || roles.has("penanggung_jawab");
 
   const groups: NavGroup[] = [];
-  if (canMonitor) {
-    groups.push({ label: "Pemantauan", items: [ITEMS.ringkasan] });
+  // Admins see every facility's monitoring pages too.
+  const canView = canMonitor || user.isAdmin;
+  if (canView) {
+    groups.push({
+      label: "Pemantauan",
+      items: [ITEMS.ringkasan, ITEMS.neraca],
+    });
   }
   if (canRecord) {
     groups.push({
       label: "Pencatatan",
-      items: [ITEMS.catat, ITEMS.terima, ITEMS.antrean, ITEMS.konfirmasi],
+      items: [
+        ITEMS.catat,
+        ITEMS.terima,
+        ITEMS.antrean,
+        ITEMS.konfirmasi,
+        ITEMS.catatan,
+      ],
     });
   }
   if (canManage) {
     groups.push({
       label: "Kelola",
-      items: [ITEMS.master, ...(user.isAdmin ? [ITEMS.pengguna] : [])],
+      items: [
+        ITEMS.validasi,
+        ITEMS.master,
+        ...(user.isAdmin ? [ITEMS.pengguna] : []),
+      ],
     });
   }
   groups.push({ label: "Akun", items: [ITEMS.pengaturan] });
 
   // Mobile tabs: the most-used pages for this role, in thumb order.
   const candidates: NavItem[] = [
-    ...(canMonitor ? [ITEMS.ringkasan] : []),
+    ...(canView ? [ITEMS.ringkasan] : []),
+    ...(canManage ? [ITEMS.validasi] : []),
     ...(canRecord ? [ITEMS.catat, ITEMS.terima, ITEMS.antrean] : []),
+    ...(canView ? [ITEMS.neraca] : []),
     ...(user.isAdmin ? [ITEMS.pengguna] : []),
     ...(canManage ? [ITEMS.master] : []),
     ITEMS.pengaturan,

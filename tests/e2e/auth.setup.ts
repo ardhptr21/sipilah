@@ -10,3 +10,12 @@ setup("sign in as petugas.demo", async ({ page }) => {
   await expect(page.getByText("Petugas Demo").first()).toBeVisible();
   await page.context().storageState({ path: "tests/e2e/.auth/petugas.json" });
 });
+
+setup("sign in as pj.demo", async ({ page }) => {
+  await page.goto("/masuk");
+  await page.fill("#username", "pj.demo");
+  await page.fill("#password", "demo12345");
+  await page.click("button[type=submit]");
+  await page.waitForURL("**/app/ringkasan");
+  await page.context().storageState({ path: "tests/e2e/.auth/pj.json" });
+});

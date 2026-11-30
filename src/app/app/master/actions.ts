@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { PARTNER_TYPES } from "@/lib/partners";
 import { parseKg } from "@/lib/weight";
+import { writeAudit } from "@/server/audit";
 import { hasFacilityRole, requireUser } from "@/server/auth/session";
 import { db } from "@/server/db";
 import {
@@ -220,6 +221,23 @@ const GLOBAL_TABLES = {
 /** Per-facility tables: only that facility's PJ (or an admin). */
 const FACILITY_TABLES = { area: serviceArea, partner };
 
+function auditToggle(
+  actorUserId: string,
+  kind: MasterKind,
+  id: string,
+  active: boolean,
+  facilityId: string | null,
+) {
+  return writeAudit(db, {
+    facilityId,
+    entityType: `master_${kind}`,
+    entityId: id,
+    action: active ? "aktifkan" : "nonaktifkan",
+    after: { active },
+    actorUserId,
+  });
+}
+
 export async function toggleActiveAction(
   _prev: MasterActionState,
   formData: FormData,
@@ -245,12 +263,14 @@ export async function toggleActiveAction(
       return fail("Akses ditolak.");
     }
     await db.update(table).set({ active }).where(eq(table.id, id));
+    await auditToggle(user.id, kind, id, active, row.facilityId);
   } else {
     if (!user.isAdmin && !hasFacilityRole(user, ["penanggung_jawab"])) {
       return fail("Akses ditolak.");
     }
     const table = GLOBAL_TABLES[kind];
     await db.update(table).set({ active }).where(eq(table.id, id));
+    await auditToggle(user.id, kind, id, active, null);
   }
   return done(active ? "Diaktifkan." : "Dinonaktifkan.");
 }

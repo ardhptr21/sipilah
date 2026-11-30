@@ -8,6 +8,7 @@ import {
   type UploadMeta,
 } from "@/lib/attachments";
 import { RECORDER_ROLES } from "@/lib/roles";
+import { writeAudit } from "@/server/audit";
 import * as schema from "@/server/db/schema";
 import type { Db } from "@/server/sync/types";
 
@@ -142,6 +143,18 @@ export async function processUpload(options: {
       .update(parent)
       .set({ proofStatus: "lengkap" })
       .where(eq(parent.id, meta.entityId));
+    await writeAudit(tx, {
+      facilityId: record.facilityId,
+      entityType: meta.entityType,
+      entityId: meta.entityId,
+      action: "unggah_bukti",
+      after: {
+        attachmentId: meta.attachmentId,
+        sha256,
+        sizeBytes: bytes.length,
+      },
+      actorUserId: user.id,
+    });
   });
 
   return {

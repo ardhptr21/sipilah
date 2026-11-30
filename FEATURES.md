@@ -3,7 +3,7 @@
 Status of every feature in [docs/PRD.md](docs/PRD.md). Tick items as they land; link the PR next to big ones.
 
 **Legend:** `[x]` done · `[ ]` to do · 🟡 = partially done (see notes)
-**Last updated:** 30 Nov 2026 (M01 capture: batches, distribution, confirmation, stock count, loss, proof photos)
+**Last updated:** 30 Nov 2026 (FK09 validation/corrections/audit, FK06 mass balance, FK08 dashboard + CSV)
 
 ## Progress at a glance
 
@@ -16,12 +16,12 @@ Status of every feature in [docs/PRD.md](docs/PRD.md). Tick items as they land; 
 | PWA & offline sync | FK10, §12 | ✅ Service worker, outbox, idempotent sync, Antrean (icons pending) |
 | Intake / penerimaan | FK02 | ✅ Done, works offline, e2e tested |
 | Processing batches | FK03 | ✅ Start + finish offline, open-batch list, live "belum tercatat" check |
-| Distribution / penyaluran | FK04 | 🟡 Offline form, sync, confirmation, proof photo done; cancel to do (FK09) |
+| Distribution / penyaluran | FK04 | ✅ Offline form, sync, confirmation, proof photo, cancel (FK09) |
 | Residue to TPA | FK05 | ✅ Offline form, sync, confirmation, proof photo |
-| Stock count & mass balance | FK06 | 🟡 Stock count + loss capture done; balance calculation/page to do |
+| Stock count & mass balance | FK06 | ✅ Stock count, loss, `/app/neraca` with book vs physical, 30 scenarios |
 | Operational issues / kendala | FK07 | ⬜ To do |
-| Dashboard & reports | FK08 | ⬜ To do (placeholder page only) |
-| Validation, corrections, audit | FK09 | ⬜ To do |
+| Dashboard & reports | FK08 | 🟡 Dashboard, data-quality header, trend, CSV done; open issues (FK07) + closures to do |
+| Validation, corrections, audit | FK09 | 🟡 Validation, reject/cancel, corrections, insert-only audit done; audit viewer to do |
 | Attachments (RustFS) | §11.4 | 🟡 Proof upload/download done end to end; production hardening + issue photos to do |
 | Public pages for warga | FK11 | 🟡 Landing done, pages to do |
 | Quality, ops & gates | NFK01–10, M01–M08 | 🟡 CI + first e2e (M05 slice); load/usability/backup to do |
@@ -149,10 +149,10 @@ Status of every feature in [docs/PRD.md](docs/PRD.md). Tick items as they land; 
 - [x] Schema: `stock_count`, `stock_count_line`, `loss_record`
 - [x] `/app/catat/stok-opname` offline form: every category, running batch, product and residue (blank = 0)
 - [x] `/app/catat/susut`: standalone loss with mandatory reason (quick-pick reasons)
-- [ ] Book-stock SQL view
-- [ ] `/app/neraca`: per-week/month balance, signed rows, selisih, book vs physical stock
-- [ ] "Tidak dapat dihitung" when a stock count is missing; never auto-fill losses
-- [ ] 30 calculation scenarios ≤ 0,01 kg (NFK02, M02)
+- [x] Book stock per bucket computed from movements (bahan / proses / produk / residu), shown next to physical stock
+- [x] `/app/neraca`: weekly / monthly (WIB), signed rows, selisih "belum terjelaskan", framed by the counts around the period
+- [x] "Tidak dapat dihitung — stok fisik belum dicatat" when a validated count is missing; losses never auto-filled; pending listed, not counted
+- [x] 30 calculation scenarios exact to 0,01 kg (integer dag) + PRD §9.2 batch-across-weeks integration test (NFK02, M02)
 
 ## FK07 — Operational issues / kendala
 
@@ -162,20 +162,21 @@ Status of every feature in [docs/PRD.md](docs/PRD.md). Tick items as they land; 
 
 ## FK08 — Dashboard & reports
 
-- [x] `/app/ringkasan` placeholder with role guard
-- [ ] Dashboard: totals, residue ratio (— when intake = 0), per category, weighed vs estimated, open issues, weekly trend chart
-- [ ] Data-quality header: operating days, coverage, completeness, last sync per device, known pending
-- [ ] `/app/laporan`: weekly / monthly recap (validated records only, pending listed separately)
-- [ ] CSV export (`;`, UTF-8 BOM, Indonesian headers)
+- [x] `/app/ringkasan` (PJ, DLH, admin): totals, residue ratio (— when intake = 0), per category, weighed vs estimated, 8-week trend (validated palette, readout, table view)
+- [x] Data-quality header: operating days, pending validation, known pending on devices, mass-balance status; device list with last sync
+- [x] Weekly / monthly period switcher (WIB) shared with Neraca; validated records only, pending shown separately
+- [x] CSV export `/api/laporan` (`;`, decimal comma, UTF-8 BOM, Indonesian headers; `status=semua` for all statuses)
+- [ ] Open issues tile (with FK07); facility closures for operating days
 
 ## FK09 — Validation, corrections & audit
 
-- [ ] `audit_log` (insert-only, DB trigger + grants), written in the same transaction as every change
-- [ ] `/app/validasi`: bulk validation, reject
-- [ ] Correction requests with `base_version` → approve / reject / conflict
-- [ ] Cancellation with reason (record kept, excluded from totals)
+- [x] `audit_log` insert-only (trigger rejects UPDATE/DELETE/TRUNCATE), written in the same transaction as: sync creates (with op id), validation, corrections, delivery confirmation, proof upload, master-data toggles
+- [x] `/app/validasi` (PJ/admin): filter by type + status, bulk validate, reject / cancel with reason dialog, duplicates first
+- [x] Cancelling a batch stops it and cancels its batch loss; cancelled is final and excluded from every total
+- [x] Correction requests with `base_version` → approve (new version, validated) / reject (reason) / conflict; `/app/catatan` "Catatan saya" for petugas
 - [ ] `/app/audit` viewer
-- [ ] 30 audited-change test suite (NFK07)
+- [ ] Production: revoke UPDATE/DELETE grants on `audit_log` from the app role
+- [ ] 30 audited-change test suite (NFK07) — 12 integration tests so far
 
 ## Attachments on RustFS (§11.4)
 

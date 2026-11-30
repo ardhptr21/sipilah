@@ -2,15 +2,18 @@
 
 import { cn } from "cn";
 import {
+  BadgeCheck,
   ClipboardCheck,
   ClipboardList,
   Database,
+  FileText,
   Inbox,
   LayoutDashboard,
   LogOut,
   Menu,
   Scale,
   Settings,
+  Sigma,
   Trash2,
   Truck,
   Users,
@@ -41,6 +44,9 @@ const ICONS: Record<NavIcon, typeof Scale> = {
   konfirmasi: ClipboardCheck,
   antrean: Inbox,
   ringkasan: LayoutDashboard,
+  neraca: Sigma,
+  validasi: BadgeCheck,
+  catatan: FileText,
   master: Database,
   pengguna: Users,
   pengaturan: Settings,

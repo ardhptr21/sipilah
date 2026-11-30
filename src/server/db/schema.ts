@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
+  bigserial,
   boolean,
   check,
   index,
@@ -267,6 +268,10 @@ export const intake = pgTable(
       .references(() => user.id, { onDelete: "restrict" }),
     deviceId: uuid(),
     validationStatus: validationStatus().notNull().default("menunggu_validasi"),
+    /** Who validated / rejected / cancelled it, when, and why (FK09). */
+    validatedBy: text().references(() => user.id, { onDelete: "restrict" }),
+    validatedAt: timestamp({ withTimezone: true }),
+    statusReason: text(),
     version: integer().notNull().default(1),
     sourceOpId: uuid().notNull(),
     ...timestamps,
@@ -323,6 +328,10 @@ export const residueShipment = pgTable(
       .references(() => user.id, { onDelete: "restrict" }),
     deviceId: uuid(),
     validationStatus: validationStatus().notNull().default("menunggu_validasi"),
+    /** Who validated / rejected / cancelled it, when, and why (FK09). */
+    validatedBy: text().references(() => user.id, { onDelete: "restrict" }),
+    validatedAt: timestamp({ withTimezone: true }),
+    statusReason: text(),
     version: integer().notNull().default(1),
     sourceOpId: uuid().notNull(),
     ...timestamps,
@@ -352,6 +361,10 @@ const recordColumns = () => ({
     .references(() => user.id, { onDelete: "restrict" }),
   deviceId: uuid(),
   validationStatus: validationStatus().notNull().default("menunggu_validasi"),
+  /** Who validated / rejected / cancelled it, when, and why (FK09). */
+  validatedBy: text().references(() => user.id, { onDelete: "restrict" }),
+  validatedAt: timestamp({ withTimezone: true }),
+  statusReason: text(),
   version: integer().notNull().default(1),
   sourceOpId: uuid().notNull(),
   ...timestamps,
@@ -568,6 +581,73 @@ export const attachment = pgTable(
     uploadedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [index("attachment_entity_idx").on(t.entityType, t.entityId)],
+);
+
+// ── Validation, corrections, audit (PRD FK09) ──────────────────────────
+
+export const correctionStatus = pgEnum("correction_status", [
+  "menunggu",
+  "disetujui",
+  "ditolak",
+  "konflik",
+]);
+
+/**
+ * A request to change a synced record. Records are never edited in place by the
+ * requester: the PJ approves, which writes a new version (`version + 1`).
+ */
+export const correctionRequest = pgTable(
+  "correction_request",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    facilityId: uuid()
+      .notNull()
+      .references(() => facility.id, { onDelete: "restrict" }),
+    entityType: text().notNull(),
+    entityId: uuid().notNull(),
+    baseVersion: integer().notNull(),
+    proposed: jsonb().notNull(),
+    reason: text().notNull(),
+    requestedBy: text()
+      .notNull()
+      .references(() => user.id, { onDelete: "restrict" }),
+    status: correctionStatus().notNull().default("menunggu"),
+    decidedBy: text().references(() => user.id, { onDelete: "restrict" }),
+    decidedAt: timestamp({ withTimezone: true }),
+    decisionNote: text(),
+    ...timestamps,
+  },
+  (t) => [
+    index("correction_facility_status_idx").on(t.facilityId, t.status),
+    index("correction_entity_idx").on(t.entityType, t.entityId),
+  ],
+);
+
+/**
+ * Insert-only audit trail (PRD §13, NFK07). A trigger rejects UPDATE/DELETE;
+ * see migration `audit_insert_only`.
+ */
+export const auditLog = pgTable(
+  "audit_log",
+  {
+    id: bigserial({ mode: "number" }).primaryKey(),
+    facilityId: uuid().references(() => facility.id, { onDelete: "restrict" }),
+    entityType: text().notNull(),
+    entityId: text().notNull(),
+    action: text().notNull(),
+    before: jsonb(),
+    after: jsonb(),
+    reason: text(),
+    actorUserId: text()
+      .notNull()
+      .references(() => user.id, { onDelete: "restrict" }),
+    opId: uuid(),
+    at: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("audit_entity_idx").on(t.entityType, t.entityId),
+    index("audit_facility_at_idx").on(t.facilityId, t.at),
+  ],
 );
 
 // ── Sync (PRD §12) ─────────────────────────────────────────────────────

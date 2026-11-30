@@ -5,6 +5,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { RECORDER_ROLES } from "@/lib/roles";
 import { parseKg } from "@/lib/weight";
+import { writeAudit } from "@/server/audit";
 import { hasFacilityRole, requireUser } from "@/server/auth/session";
 import { db } from "@/server/db";
 import { distribution, residueShipment } from "@/server/db/schema";
@@ -68,23 +69,40 @@ export async function confirmDeliveryAction(
   }
 
   // Guarded: only records still awaiting confirmation, never cancelled ones.
-  const updated = await db
-    .update(table)
-    .set({
-      deliveryStatus: outcome,
-      receivedWeightDag,
-      deliveryNote: note || null,
-      confirmedAt: new Date(),
-      confirmedBy: user.id,
-    })
-    .where(
-      and(
-        eq(table.id, id),
-        eq(table.deliveryStatus, "menunggu_konfirmasi"),
-        ne(table.validationStatus, "dibatalkan"),
-      ),
-    )
-    .returning({ id: table.id });
+  const updated = await db.transaction(async (tx) => {
+    const rows = await tx
+      .update(table)
+      .set({
+        deliveryStatus: outcome,
+        receivedWeightDag,
+        deliveryNote: note || null,
+        confirmedAt: new Date(),
+        confirmedBy: user.id,
+      })
+      .where(
+        and(
+          eq(table.id, id),
+          eq(table.deliveryStatus, "menunggu_konfirmasi"),
+          ne(table.validationStatus, "dibatalkan"),
+        ),
+      )
+      .returning({ id: table.id });
+    await writeAudit(
+      tx,
+      rows.map((r) => ({
+        facilityId: row.facilityId,
+        entityType:
+          kind === "distribution" ? "distribution" : "residue_shipment",
+        entityId: r.id,
+        action: "konfirmasi_penerima",
+        before: { deliveryStatus: "menunggu_konfirmasi" },
+        after: { deliveryStatus: outcome, receivedWeightDag },
+        reason: note || null,
+        actorUserId: user.id,
+      })),
+    );
+    return rows;
+  });
   if (updated.length === 0) {
     return { ok: false, message: "Sudah dikonfirmasi sebelumnya." };
   }
