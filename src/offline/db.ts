@@ -1,4 +1,5 @@
 import Dexie, { type EntityTable } from "dexie";
+import type { ProofEntity } from "@/lib/attachments";
 import type {
   MasterData,
   OpResult,
@@ -41,6 +42,27 @@ export type RecordStatusRow = {
   version: number;
 };
 
+export type AttachmentStatus =
+  | "menunggu_unggah" // waiting for the parent record to sync, or for signal
+  | "terunggah" // server stored it; blob removed from the device
+  | "gagal"; // rejected (see `error`); user may retry or remove
+
+/** Proof photo queue (PRD §12.2 `attachments`). Blob kept until the server confirms. */
+export type AttachmentItem = {
+  id: string;
+  userId: string;
+  entity: ProofEntity;
+  entityId: string;
+  blob?: Blob;
+  mime: string;
+  size: number;
+  sha256: string;
+  status: AttachmentStatus;
+  attempts: number;
+  error?: string;
+  createdAt: string;
+};
+
 export type RefRow = { userId: string; master: MasterData; pulledAt: string };
 
 export type MetaRow = { key: string; value: unknown };
@@ -50,6 +72,7 @@ export class SipilahDb extends Dexie {
   records!: EntityTable<RecordStatusRow, "id">;
   ref!: EntityTable<RefRow, "userId">;
   meta!: EntityTable<MetaRow, "key">;
+  attachments!: EntityTable<AttachmentItem, "id">;
 
   constructor() {
     super("sipilah");
@@ -58,6 +81,9 @@ export class SipilahDb extends Dexie {
       records: "id, userId",
       ref: "userId",
       meta: "key",
+    });
+    this.version(2).stores({
+      attachments: "id, userId, [userId+status], entityId",
     });
   }
 }

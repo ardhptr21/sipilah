@@ -179,6 +179,80 @@ async function pull(userId: string): Promise<"ok" | "needs_login"> {
   return "ok";
 }
 
+/**
+ * Upload queued proof photos (PRD §11.4) whose parent record is no longer
+ * waiting in this device's outbox. The blob is dropped only after a 200.
+ */
+async function uploadPhotos(userId: string): Promise<"ok" | "needs_login"> {
+  const queued = await localDb.attachments
+    .where("[userId+status]")
+    .equals([userId, "menunggu_unggah"])
+    .sortBy("createdAt");
+  for (const item of queued) {
+    const parent = await localDb.outbox
+      .where("userId")
+      .equals(userId)
+      .filter((o) => o.entityId === item.entityId && o.status !== "synced")
+      .first();
+    if (parent || !item.blob) continue; // parent not accepted yet
+
+    const form = new FormData();
+    form.set(
+      "file",
+      item.blob,
+      `${item.id}.${item.mime === "image/webp" ? "webp" : "jpg"}`,
+    );
+    form.set("attachmentId", item.id);
+    form.set("entityType", item.entity);
+    form.set("entityId", item.entityId);
+    form.set("sha256", item.sha256);
+
+    const { status, data } = await fetchJson<{ message?: string }>(
+      "/api/lampiran",
+      { method: "POST", body: form },
+    );
+    if (status === 401) return "needs_login";
+    if (status === 200) {
+      await localDb.attachments.update(item.id, {
+        status: "terunggah",
+        blob: undefined,
+        error: undefined,
+        attempts: item.attempts + 1,
+      });
+    } else if (status === 404 || status >= 500) {
+      // Parent not on the server yet, or a server hiccup: retry next run.
+      await localDb.attachments.update(item.id, {
+        attempts: item.attempts + 1,
+        error: data?.message,
+      });
+    } else {
+      await localDb.attachments.update(item.id, {
+        status: "gagal",
+        attempts: item.attempts + 1,
+        error: data?.message ?? `Ditolak server (${status}).`,
+      });
+    }
+  }
+  return "ok";
+}
+
+/** Put a failed photo back in the queue. */
+export async function retryPhoto(userId: string, id: string) {
+  await localDb.attachments.update(id, {
+    status: "menunggu_unggah",
+    error: undefined,
+  });
+  await syncNow(userId);
+}
+
+/** Remove a photo the user decided not to send. */
+export async function discardPhoto(id: string) {
+  const item = await localDb.attachments.get(id);
+  if (item && item.status !== "terunggah") {
+    await localDb.attachments.delete(id);
+  }
+}
+
 async function runOnce(userId: string) {
   if (!navigator.onLine) {
     await setMeta(syncStateKey(userId), "offline");
@@ -188,7 +262,8 @@ async function runOnce(userId: string) {
   try {
     const pushed = await pushPending(userId);
     const pulled = pushed === "ok" ? await pull(userId) : pushed;
-    if (pulled === "needs_login") {
+    const uploaded = pulled === "ok" ? await uploadPhotos(userId) : pulled;
+    if (uploaded === "needs_login") {
       await setMeta(syncStateKey(userId), "needs_login");
       return;
     }
@@ -256,15 +331,26 @@ export function startSyncEngine(userId: string): () => void {
   };
 }
 
-export function countUnsent(userId: string) {
-  return localDb.outbox
-    .where("[userId+status]")
-    .anyOf([
-      [userId, "pending"],
-      [userId, "syncing"],
-      [userId, "needs_review"],
-    ])
-    .count();
+/** Records and photos not yet safely on the server (blocks logout). */
+export async function countUnsent(userId: string) {
+  const [records, photos] = await Promise.all([
+    localDb.outbox
+      .where("[userId+status]")
+      .anyOf([
+        [userId, "pending"],
+        [userId, "syncing"],
+        [userId, "needs_review"],
+      ])
+      .count(),
+    localDb.attachments
+      .where("[userId+status]")
+      .anyOf([
+        [userId, "menunggu_unggah"],
+        [userId, "gagal"],
+      ])
+      .count(),
+  ]);
+  return records + photos;
 }
 
 /**
@@ -313,10 +399,15 @@ export async function clearLocalUserData(userId: string) {
     localDb.outbox,
     localDb.records,
     localDb.ref,
+    localDb.attachments,
     async () => {
       await localDb.outbox
         .where("[userId+status]")
         .equals([userId, "synced"])
+        .delete();
+      await localDb.attachments
+        .where("[userId+status]")
+        .equals([userId, "terunggah"])
         .delete();
       await localDb.records.where("userId").equals(userId).delete();
       await localDb.ref.delete(userId);

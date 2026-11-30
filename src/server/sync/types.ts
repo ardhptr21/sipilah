@@ -72,3 +72,9 @@ export function aroundWindow(occurredAt: string): [Date, Date] {
     new Date(at + DUPLICATE_WINDOW_MS),
   ];
 }
+
+/**
+ * Thrown from `apply` when a state check fails inside the transaction (e.g. a
+ * batch was finished by someone else meanwhile). The op is rejected, not retried.
+ */
+export class OpRejected extends Error {}

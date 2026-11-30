@@ -313,6 +313,9 @@ export const residueShipment = pgTable(
     deliveryStatus: deliveryStatus().notNull().default("menunggu_konfirmasi"),
     receivedWeightDag: integer(),
     confirmedAt: timestamp({ withTimezone: true }),
+    confirmedBy: text().references(() => user.id, { onDelete: "restrict" }),
+    /** Why the destination refused, or remarks on the confirmation. */
+    deliveryNote: text(),
     proofStatus: proofStatus().notNull().default("belum_lengkap"),
     dupFlag: boolean().notNull().default(false),
     recordedBy: text()
@@ -330,6 +333,241 @@ export const residueShipment = pgTable(
     index("residue_facility_status_idx").on(t.facilityId, t.validationStatus),
     index("residue_recorded_by_idx").on(t.recordedBy, t.occurredAt),
   ],
+);
+
+/**
+ * Columns shared by every record created on a device and synced (PRD §7.5, §12):
+ * client-generated ID, facility, event time vs server time, author, validation.
+ */
+const recordColumns = () => ({
+  id: uuid().primaryKey(),
+  facilityId: uuid()
+    .notNull()
+    .references(() => facility.id, { onDelete: "restrict" }),
+  occurredAt: timestamp({ withTimezone: true }).notNull(),
+  receivedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  dupFlag: boolean().notNull().default(false),
+  recordedBy: text()
+    .notNull()
+    .references(() => user.id, { onDelete: "restrict" }),
+  deviceId: uuid(),
+  validationStatus: validationStatus().notNull().default("menunggu_validasi"),
+  version: integer().notNull().default(1),
+  sourceOpId: uuid().notNull(),
+  ...timestamps,
+});
+
+/** Penyaluran produk (PRD FK04). Leaves the facility once, at creation. */
+export const distribution = pgTable(
+  "distribution",
+  {
+    ...recordColumns(),
+    productTypeId: uuid()
+      .notNull()
+      .references(() => productType.id, { onDelete: "restrict" }),
+    weightDag: integer().notNull(),
+    method: measureMethod().notNull(),
+    /** Recipient: a partner of type `pengepul` or `bank_sampah`. */
+    partnerId: uuid()
+      .notNull()
+      .references(() => partner.id, { onDelete: "restrict" }),
+    note: text(),
+    deliveryStatus: deliveryStatus().notNull().default("menunggu_konfirmasi"),
+    receivedWeightDag: integer(),
+    confirmedAt: timestamp({ withTimezone: true }),
+    confirmedBy: text().references(() => user.id, { onDelete: "restrict" }),
+    deliveryNote: text(),
+    proofStatus: proofStatus().notNull().default("belum_lengkap"),
+  },
+  (t) => [
+    check("distribution_weight_ck", sql`${t.weightDag} > 0`),
+    check(
+      "distribution_received_ck",
+      sql`${t.receivedWeightDag} IS NULL OR ${t.receivedWeightDag} >= 0`,
+    ),
+    index("distribution_facility_occurred_idx").on(t.facilityId, t.occurredAt),
+    index("distribution_facility_status_idx").on(
+      t.facilityId,
+      t.validationStatus,
+    ),
+    index("distribution_recorded_by_idx").on(t.recordedBy, t.occurredAt),
+  ],
+);
+
+export const batchStatus = pgEnum("batch_status", [
+  "berjalan",
+  "selesai",
+  "dibatalkan",
+]);
+
+/**
+ * Batch pengolahan (PRD FK03). `occurredAt` is the start; mass sits in the
+ * `proses` bucket until the batch is finished (outputs + loss recorded).
+ */
+export const batch = pgTable(
+  "batch",
+  {
+    ...recordColumns(),
+    processTypeId: uuid()
+      .notNull()
+      .references(() => processType.id, { onDelete: "restrict" }),
+    status: batchStatus().notNull().default("berjalan"),
+    note: text(),
+    endedAt: timestamp({ withTimezone: true }),
+    finishedBy: text().references(() => user.id, { onDelete: "restrict" }),
+    finishNote: text(),
+    finishOpId: uuid(),
+  },
+  (t) => [
+    check(
+      "batch_ended_ck",
+      sql`${t.endedAt} IS NULL OR ${t.endedAt} >= ${t.occurredAt}`,
+    ),
+    index("batch_facility_status_idx").on(t.facilityId, t.status),
+    index("batch_facility_occurred_idx").on(t.facilityId, t.occurredAt),
+    index("batch_recorded_by_idx").on(t.recordedBy, t.occurredAt),
+  ],
+);
+
+/** Material taken from the `bahan` bucket into a batch (internal movement). */
+export const batchInput = pgTable(
+  "batch_input",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    batchId: uuid()
+      .notNull()
+      .references(() => batch.id, { onDelete: "restrict" }),
+    categoryId: uuid()
+      .notNull()
+      .references(() => wasteCategory.id, { onDelete: "restrict" }),
+    weightDag: integer().notNull(),
+    method: measureMethod().notNull(),
+  },
+  (t) => [
+    check("batch_input_weight_ck", sql`${t.weightDag} > 0`),
+    index("batch_input_batch_idx").on(t.batchId),
+  ],
+);
+
+export const outputKind = pgEnum("output_kind", ["produk", "residu"]);
+
+/** What a finished batch produced (internal movement, never counted as output). */
+export const batchOutput = pgTable(
+  "batch_output",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    batchId: uuid()
+      .notNull()
+      .references(() => batch.id, { onDelete: "restrict" }),
+    kind: outputKind().notNull(),
+    productTypeId: uuid().references(() => productType.id, {
+      onDelete: "restrict",
+    }),
+    weightDag: integer().notNull(),
+    method: measureMethod().notNull(),
+  },
+  (t) => [
+    check("batch_output_weight_ck", sql`${t.weightDag} > 0`),
+    check(
+      "batch_output_product_ck",
+      sql`(${t.kind} = 'produk') = (${t.productTypeId} IS NOT NULL)`,
+    ),
+    index("batch_output_batch_idx").on(t.batchId),
+  ],
+);
+
+/** Susut / kehilangan (PRD §7.3). Always explicit, with a reason; never auto-filled. */
+export const lossRecord = pgTable(
+  "loss_record",
+  {
+    ...recordColumns(),
+    weightDag: integer().notNull(),
+    method: measureMethod().notNull(),
+    reason: text().notNull(),
+    batchId: uuid().references(() => batch.id, { onDelete: "restrict" }),
+  },
+  (t) => [
+    check("loss_weight_ck", sql`${t.weightDag} > 0`),
+    check("loss_reason_ck", sql`length(trim(${t.reason})) > 0`),
+    index("loss_facility_occurred_idx").on(t.facilityId, t.occurredAt),
+    index("loss_recorded_by_idx").on(t.recordedBy, t.occurredAt),
+  ],
+);
+
+export const stockBucket = pgEnum("stock_bucket", [
+  "bahan",
+  "proses",
+  "produk",
+  "residu",
+]);
+
+/** Stok opname: a physical count of every bucket at one moment (`occurredAt`). */
+export const stockCount = pgTable(
+  "stock_count",
+  {
+    ...recordColumns(),
+    note: text(),
+  },
+  (t) => [
+    index("stock_count_facility_occurred_idx").on(t.facilityId, t.occurredAt),
+    index("stock_count_recorded_by_idx").on(t.recordedBy, t.occurredAt),
+  ],
+);
+
+export const stockCountLine = pgTable(
+  "stock_count_line",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    stockCountId: uuid()
+      .notNull()
+      .references(() => stockCount.id, { onDelete: "restrict" }),
+    bucket: stockBucket().notNull(),
+    categoryId: uuid().references(() => wasteCategory.id, {
+      onDelete: "restrict",
+    }),
+    productTypeId: uuid().references(() => productType.id, {
+      onDelete: "restrict",
+    }),
+    batchId: uuid().references(() => batch.id, { onDelete: "restrict" }),
+    weightDag: integer().notNull(),
+    method: measureMethod().notNull(),
+  },
+  (t) => [
+    check("stock_count_line_weight_ck", sql`${t.weightDag} >= 0`),
+    index("stock_count_line_count_idx").on(t.stockCountId),
+  ],
+);
+
+export const attachmentKind = pgEnum("attachment_kind", [
+  "bukti_serah_terima",
+  "bukti_residu",
+  "foto_kendala",
+]);
+
+/**
+ * Proof photo metadata (PRD §11.4). The bytes live in the private RustFS bucket;
+ * a row exists only once the object has been stored. `id` comes from the device.
+ */
+export const attachment = pgTable(
+  "attachment",
+  {
+    id: uuid().primaryKey(),
+    facilityId: uuid()
+      .notNull()
+      .references(() => facility.id, { onDelete: "restrict" }),
+    entityType: text().notNull(),
+    entityId: uuid().notNull(),
+    kind: attachmentKind().notNull(),
+    objectKey: text().notNull().unique(),
+    mime: text().notNull(),
+    sizeBytes: integer().notNull(),
+    sha256: text().notNull(),
+    uploadedBy: text()
+      .notNull()
+      .references(() => user.id, { onDelete: "restrict" }),
+    uploadedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("attachment_entity_idx").on(t.entityType, t.entityId)],
 );
 
 // ── Sync (PRD §12) ─────────────────────────────────────────────────────

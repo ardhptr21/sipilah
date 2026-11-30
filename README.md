@@ -80,6 +80,7 @@ docs/               PRD
 - **Every write goes to the outbox first**, then `src/offline/sync-engine.ts` pushes it to `POST /api/sync/push`.
   Op IDs are UUIDv7 and the server keeps a `sync_op` ledger, so retries never duplicate a record.
 - Status is always visible in the header pill; details and retries live in `/app/antrean`.
+- **Proof photos** (`src/offline/photos.ts`): compressed on the device, kept in the Dexie `attachments` store, and uploaded by the sync engine through `POST /api/lampiran` once the parent record is accepted. Browsers never reach RustFS; `GET /api/lampiran/[id]` streams photos after a permission check.
 - **Adding a new offline record type:**
   1. Add its name to `SYNC_ENTITIES` and `ENTITY_LABEL` in `src/lib/sync-protocol.ts`.
   2. Put a shared Zod payload schema in `src/lib/` (it must include `id` and `facilityId`).

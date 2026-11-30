@@ -17,16 +17,6 @@ export const s3 = new S3Client({
   },
 });
 
-export function attachmentKey(input: {
-  facilityId: string;
-  entityType: string;
-  entityId: string;
-  attachmentId: string;
-  ext: "webp" | "jpg";
-}) {
-  return `facility/${input.facilityId}/${input.entityType}/${input.entityId}/${input.attachmentId}.${input.ext}`;
-}
-
 export async function putObject(
   key: string,
   body: Uint8Array,

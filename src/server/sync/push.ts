@@ -4,7 +4,7 @@ import { RECORDER_ROLES } from "@/lib/roles";
 import type { OpResult, PushRequest, SyncOp } from "@/lib/sync-protocol";
 import * as schema from "@/server/db/schema";
 import { ENTITY_HANDLERS } from "./entities";
-import type { Db, SyncUser } from "./types";
+import { type Db, OpRejected, type SyncUser } from "./types";
 
 // Sync push (PRD §12.3). Free of "server-only" so it can be tested against PGlite;
 // the route handler authenticates and passes the user in. Type-specific rules
@@ -141,6 +141,7 @@ async function processOp(
       return result;
     });
   } catch (error) {
+    if (error instanceof OpRejected) return rejected(op.opId, [error.message]);
     if (!isUniqueViolation(error)) throw error;
     // Lost a race with a concurrent push of the same op, or the record ID is reused.
     const replayAfterRace = await readLedger(db, op.opId, payloadHash);

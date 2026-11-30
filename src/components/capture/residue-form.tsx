@@ -1,7 +1,7 @@
 "use client";
 
 import { cn } from "cn";
-import { AlertTriangle, Camera, Check, Save, Truck } from "lucide-react";
+import { AlertTriangle, Check, Save, Truck } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { v7 as uuidv7 } from "uuid";
@@ -18,7 +18,8 @@ import {
 import { type ResiduePayload, residuePayloadSchema } from "@/lib/residue";
 import { formatKg, parseKg } from "@/lib/weight";
 import { getMeta, localDb, setMeta } from "@/offline/db";
-import { enqueueRecord } from "@/offline/sync-engine";
+import { enqueueRecord, requestSync } from "@/offline/sync-engine";
+import { PhotoField, queuePickedPhoto } from "./photo-field";
 import { MethodToggle } from "./pickers";
 import { MasterMissing, useMasterData } from "./use-master-data";
 import { WeightInput } from "./weight-input";
@@ -57,6 +58,7 @@ export function ResidueForm({
   const [note, setNote] = useState("");
   const [errors, setErrors] = useState<Errors>({});
   const [duplicateOf, setDuplicateOf] = useState<string | null>(null);
+  const [photo, setPhoto] = useState<File | null>(null);
   const [saving, setSaving] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
 
@@ -170,6 +172,8 @@ export function ResidueForm({
         destinations.find((d) => d.id === valid.partnerId)?.name ?? "";
       const summary = `${formatKg(valid.weightDag)} kg → ${destination}`;
       await enqueueRecord(userId, "residue_shipment", valid, summary);
+      await queuePickedPhoto(userId, "residue_shipment", valid.id, photo);
+      requestSync();
       await Promise.all([
         setMeta(metaKey("partner", userId), valid.partnerId),
         setMeta(metaKey("staff", userId), valid.staffName),
@@ -178,6 +182,7 @@ export function ResidueForm({
       toast.success("Tersimpan di perangkat", { description: summary });
       setWeight("");
       setNote("");
+      setPhoto(null);
       setDuplicateOf(null);
       setErrors({});
       formRef.current?.querySelector<HTMLInputElement>("#weight")?.focus();
@@ -355,11 +360,7 @@ export function ResidueForm({
         />
       </div>
 
-      <p className="flex items-start gap-2 rounded-md border-2 border-dashed border-ink/50 p-3 text-sm text-muted-foreground">
-        <Camera aria-hidden className="mt-0.5 size-4 shrink-0" />
-        Foto bukti boleh menyusul. Sampai diunggah, catatan ini berstatus
-        &ldquo;bukti belum lengkap&rdquo;.
-      </p>
+      <PhotoField label="Foto bukti residu" file={photo} onChange={setPhoto} />
 
       {duplicateOf && (
         <div

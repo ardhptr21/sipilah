@@ -2,6 +2,7 @@
 
 import { cn } from "cn";
 import {
+  ClipboardCheck,
   ClipboardList,
   Database,
   Inbox,
@@ -37,6 +38,7 @@ const ICONS: Record<NavIcon, typeof Scale> = {
   catat: ClipboardList,
   terima: Scale,
   residu: Truck,
+  konfirmasi: ClipboardCheck,
   antrean: Inbox,
   ringkasan: LayoutDashboard,
   master: Database,

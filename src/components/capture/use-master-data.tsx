@@ -23,8 +23,8 @@ export function useMasterData(userId: string): MasterState {
   const ref = useLiveQuery(() => localDb.ref.get(userId), [userId]);
   const online = useOnline();
   const loaded = ref !== undefined;
-  // Caches written before partners/product types existed are treated as stale.
-  const master = ref?.master?.partners ? ref.master : undefined;
+  // Caches written by an older app version (no open batches yet) are stale.
+  const master = ref?.master?.openBatches ? ref.master : undefined;
   const stale = loaded && !master;
 
   useEffect(() => {
@@ -48,6 +48,7 @@ function upgrade(master: MasterData): MasterData {
     productTypes: master.productTypes ?? [],
     processTypes: master.processTypes ?? [],
     partners: master.partners ?? [],
+    openBatches: master.openBatches ?? [],
   };
 }
 

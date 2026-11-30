@@ -18,8 +18,10 @@ import { ENTITY_LABEL } from "@/lib/sync-protocol";
 import { localDb, type OutboxItem } from "@/offline/db";
 import {
   discardOp,
+  discardPhoto,
   lastErrorKey,
   retryOp,
+  retryPhoto,
   syncNow,
 } from "@/offline/sync-engine";
 import { useOnline, useSyncSummary } from "./sync-status";
@@ -119,6 +121,8 @@ export function QueueList({ userId }: { userId: string }) {
           </ul>
         )}
       </section>
+
+      <PhotoQueue userId={userId} />
 
       <section>
         <h2 className="mb-3 text-xl">Terkirim ({sent.length})</h2>
@@ -233,5 +237,76 @@ function QueueItem({
         </>
       )}
     </li>
+  );
+}
+
+const PHOTO_ENTITY_LABEL: Record<string, string> = {
+  distribution: "Bukti serah terima",
+  residue_shipment: "Bukti residu",
+};
+
+/** Proof photos not yet on the server (PRD §11.4); hidden when there are none. */
+function PhotoQueue({ userId }: { userId: string }) {
+  const photos = useLiveQuery(
+    () =>
+      localDb.attachments
+        .where("[userId+status]")
+        .anyOf([
+          [userId, "menunggu_unggah"],
+          [userId, "gagal"],
+        ])
+        .sortBy("createdAt"),
+    [userId],
+  );
+  if (!photos || photos.length === 0) return null;
+  return (
+    <section>
+      <h2 className="mb-3 text-xl">Foto belum terunggah ({photos.length})</h2>
+      <ul className="flex flex-col gap-3">
+        {photos.map((p) => (
+          <li
+            key={p.id}
+            data-testid="queue-photo"
+            data-status={p.status}
+            className={`rounded-md border-2 border-ink p-4 ${p.status === "gagal" ? "bg-destructive/15" : "bg-secondary/40"}`}
+          >
+            <p className="font-heading font-bold">
+              {PHOTO_ENTITY_LABEL[p.entity] ?? "Foto"} ·{" "}
+              {Math.round(p.size / 1000)} KB
+            </p>
+            <p className="font-mono text-xs text-muted-foreground">
+              {formatDateTime(p.createdAt)} ·{" "}
+              {p.status === "gagal"
+                ? "gagal"
+                : "menunggu catatannya tersinkron atau sinyal"}
+            </p>
+            {p.error && (
+              <p className="mt-1 text-sm text-destructive-text">{p.error}</p>
+            )}
+            {p.status === "gagal" && (
+              <div className="mt-3 flex flex-wrap gap-2">
+                <Button
+                  size="sm"
+                  variant="neutral"
+                  onClick={() => void retryPhoto(userId, p.id)}
+                >
+                  <RotateCw aria-hidden /> Kirim ulang
+                </Button>
+                <Button
+                  size="sm"
+                  variant="destructive"
+                  onClick={async () => {
+                    await discardPhoto(p.id);
+                    toast("Foto dibuang dari antrean.");
+                  }}
+                >
+                  <Trash2 aria-hidden /> Buang
+                </Button>
+              </div>
+            )}
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }

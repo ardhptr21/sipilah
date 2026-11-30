@@ -12,6 +12,7 @@ export type NavIcon =
   | "catat"
   | "terima"
   | "residu"
+  | "konfirmasi"
   | "antrean"
   | "ringkasan"
   | "master"
@@ -62,6 +63,12 @@ const ITEMS = {
     short: "Residu",
     icon: "residu",
   },
+  konfirmasi: {
+    href: "/app/konfirmasi",
+    label: "Konfirmasi penerima",
+    short: "Konfirmasi",
+    icon: "konfirmasi",
+  },
   antrean: {
     href: "/app/antrean",
     label: "Antrean sinkron",
@@ -105,7 +112,7 @@ export function buildNav(user: {
   if (canRecord) {
     groups.push({
       label: "Pencatatan",
-      items: [ITEMS.catat, ITEMS.terima, ITEMS.residu, ITEMS.antrean],
+      items: [ITEMS.catat, ITEMS.terima, ITEMS.antrean, ITEMS.konfirmasi],
     });
   }
   if (canManage) {

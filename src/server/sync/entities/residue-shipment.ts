@@ -3,28 +3,23 @@ import { RESIDUE_DESTINATION_TYPES } from "@/lib/partners";
 import { residuePayloadSchema } from "@/lib/residue";
 import * as schema from "@/server/db/schema";
 import { aroundWindow, defineEntity } from "../types";
+import { checkPartner } from "./refs";
 
 /** Residu ke TPA (PRD FK05). Leaves the facility once, at creation (§7.3). */
 export const residueShipmentHandler = defineEntity({
   schema: residuePayloadSchema,
 
-  async checkReferences(db, payload) {
-    const [destination] = await db
-      .select({
-        facilityId: schema.partner.facilityId,
-        type: schema.partner.type,
-      })
-      .from(schema.partner)
-      .where(eq(schema.partner.id, payload.partnerId))
-      .limit(1);
-    if (!destination || destination.facilityId !== payload.facilityId) {
-      return "Tujuan residu tidak terdaftar di TPS 3R ini.";
-    }
-    if (!RESIDUE_DESTINATION_TYPES.includes(destination.type)) {
-      return "Tujuan residu harus TPA atau pengangkut.";
-    }
-    return null;
-  },
+  checkReferences: (db, payload) =>
+    checkPartner(
+      db,
+      payload.partnerId,
+      payload.facilityId,
+      RESIDUE_DESTINATION_TYPES,
+      {
+        missing: "Tujuan residu tidak terdaftar di TPS 3R ini.",
+        wrongType: "Tujuan residu harus TPA atau pengangkut.",
+      },
+    ),
 
   async apply(tx, { user, deviceId, opId }, payload) {
     const [from, to] = aroundWindow(payload.occurredAt);

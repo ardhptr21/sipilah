@@ -3,7 +3,7 @@
 Status of every feature in [docs/PRD.md](docs/PRD.md). Tick items as they land; link the PR next to big ones.
 
 **Legend:** `[x]` done · `[ ]` to do · 🟡 = partially done (see notes)
-**Last updated:** 30 Nov 2026 (multi-entity sync, product/process/partner master data, FK05 residue)
+**Last updated:** 30 Nov 2026 (M01 capture: batches, distribution, confirmation, stock count, loss, proof photos)
 
 ## Progress at a glance
 
@@ -15,14 +15,14 @@ Status of every feature in [docs/PRD.md](docs/PRD.md). Tick items as they land; 
 | User administration & master data | FK12 | 🟡 Users, categories, containers, areas, products, processes, partners done; facilities/schedule to do |
 | PWA & offline sync | FK10, §12 | ✅ Service worker, outbox, idempotent sync, Antrean (icons pending) |
 | Intake / penerimaan | FK02 | ✅ Done, works offline, e2e tested |
-| Processing batches | FK03 | ⬜ To do |
-| Distribution / penyaluran | FK04 | ⬜ To do |
-| Residue to TPA | FK05 | 🟡 Offline form + sync done; confirmation and proof upload to do |
-| Stock count & mass balance | FK06 | ⬜ To do |
+| Processing batches | FK03 | ✅ Start + finish offline, open-batch list, live "belum tercatat" check |
+| Distribution / penyaluran | FK04 | 🟡 Offline form, sync, confirmation, proof photo done; cancel to do (FK09) |
+| Residue to TPA | FK05 | ✅ Offline form, sync, confirmation, proof photo |
+| Stock count & mass balance | FK06 | 🟡 Stock count + loss capture done; balance calculation/page to do |
 | Operational issues / kendala | FK07 | ⬜ To do |
 | Dashboard & reports | FK08 | ⬜ To do (placeholder page only) |
 | Validation, corrections, audit | FK09 | ⬜ To do |
-| Attachments (RustFS) | §11.4 | 🟡 Storage client + bucket done, upload flow to do |
+| Attachments (RustFS) | §11.4 | 🟡 Proof upload/download done end to end; production hardening + issue photos to do |
 | Public pages for warga | FK11 | 🟡 Landing done, pages to do |
 | Quality, ops & gates | NFK01–10, M01–M08 | 🟡 CI + first e2e (M05 slice); load/usability/backup to do |
 
@@ -107,7 +107,7 @@ Status of every feature in [docs/PRD.md](docs/PRD.md). Tick items as they land; 
 - [x] `/app/antrean`: unsent / needs-review / sent, "Kirim ulang", "Buang", manual sync
 - [x] `navigator.storage.persist()` requested on start
 - [x] Device registry + "known pending" heartbeat (`device` table)
-- [ ] Attachments store in IndexedDB (with the upload flow)
+- [x] Attachments store in IndexedDB (Dexie v2 `attachments`); photos count as unsent and block logout
 - [ ] Storage status in Pengaturan
 - [ ] PWA icons (blocks the Android install check — **drawn by the team**)
 
@@ -122,28 +122,34 @@ Status of every feature in [docs/PRD.md](docs/PRD.md). Tick items as they land; 
 
 ## FK03 — Processing batches
 
-- [ ] Schema: `batch`, `batch_input`, `batch_output`
-- [ ] Start batch (process type, inputs from `bahan` stock)
-- [ ] Finish batch (products, residue, loss with reason); batches spanning periods
+- [x] Schema: `batch`, `batch_input`, `batch_output` (+ `loss_record.batch_id`)
+- [x] `/app/catat/olah`: start batch (process type, input lines per category) and finish (product lines, residue, loss with reason), all offline
+- [x] Open batches pulled to the device and merged with unsent starts; finish guarded server-side (exactly once, not before start, same facility)
+- [x] Live "belum tercatat" (input − outputs − loss) shown, never auto-filled
+- [ ] Cancel a batch (with FK09 cancellation flow)
 
 ## FK04 — Distribution / penyaluran
 
-- [ ] Schema: `distribution` with delivery + proof status
-- [ ] Form; stock deducted once at creation; partial distribution; cancel with reason
-- [ ] Recipient confirmation (`diterima` + received kg / `ditolak penerima`)
+- [x] Schema: `distribution` with delivery + proof status
+- [x] `/app/catat/salur` offline form (product tiles, pengepul/bank sampah only, remembered recipient, duplicate warning); partial amounts allowed
+- [x] Recipient confirmation at `/app/konfirmasi` (online): `diterima` + received kg / `ditolak penerima` with reason; never touches stock
+- [ ] Cancel with reason (reversing entry) — with FK09
+- [x] Proof photo (at creation or later from Konfirmasi)
 
 ## FK05 — Residue to TPA
 
 - [x] Schema: `residue_shipment` (weight, method, destination partner, crew, vehicle, delivery + proof status)
 - [x] `/app/catat/residu` offline form: destination tiles (TPA/pengangkut only, defaults to TPA Jatibarang), remembered crew/vehicle, duplicate warning
 - [x] Server: destination must belong to the facility and be TPA/pengangkut; 7 integration tests
-- [ ] Confirmation by the destination (`diterima` + received kg / `ditolak penerima`)
-- [ ] Proof photo upload (status stays `bukti belum lengkap` until then)
+- [x] Confirmation by the destination at `/app/konfirmasi`
+- [x] Proof photo (at creation or later from Konfirmasi); `bukti lengkap` once stored
 
 ## FK06 — Stock count & mass balance
 
-- [ ] Schema: `stock_count`, `stock_count_line`, `loss_record`; book-stock SQL view
-- [ ] `/app/catat/stok-opname` form
+- [x] Schema: `stock_count`, `stock_count_line`, `loss_record`
+- [x] `/app/catat/stok-opname` offline form: every category, running batch, product and residue (blank = 0)
+- [x] `/app/catat/susut`: standalone loss with mandatory reason (quick-pick reasons)
+- [ ] Book-stock SQL view
 - [ ] `/app/neraca`: per-week/month balance, signed rows, selisih, book vs physical stock
 - [ ] "Tidak dapat dihitung" when a stock count is missing; never auto-fill losses
 - [ ] 30 calculation scenarios ≤ 0,01 kg (NFK02, M02)
@@ -173,11 +179,16 @@ Status of every feature in [docs/PRD.md](docs/PRD.md). Tick items as they land; 
 
 ## Attachments on RustFS (§11.4)
 
-- [x] S3 client for RustFS, `attachmentKey()` layout, dev bucket with versioning
-- [ ] Schema: `attachment` (metadata only)
-- [ ] Client capture + compression (≤ 1280 px, ≤ 300 KB) queued in IndexedDB
-- [ ] `POST /api/lampiran` (permission, magic-byte type check, checksum, idempotent) → RustFS
-- [ ] `GET /api/lampiran/[id]` permission-checked stream (`private, no-store`)
+- [x] S3 client for RustFS, dev bucket with versioning; keys `facility/{f}/{entity}/{id}/{attachmentId}.{webp|jpg}` (IDs only)
+- [x] Schema: `attachment` (metadata only; row exists only once the object is stored)
+- [x] Client capture (`capture="environment"`) + compression (≤ 1280 px, ~300 KB WebP, JPEG fallback) queued in IndexedDB
+- [x] Upload only after the parent record syncs; blob deleted only after a 200; retry / discard in Antrean
+- [x] `POST /api/lampiran`: session, facility write permission, not cancelled, ≤ 1 MB (Content-Length first), magic bytes, SHA-256, idempotent on `attachmentId` (409 on different bytes) → RustFS, then `proof_status = lengkap`
+- [x] `GET /api/lampiran/[id]`: any role at the facility, streamed with `private, no-store` + `nosniff`
+- [x] Tests: 11 upload integration tests (incl. other facility, DLH, non-image, oversize, checksum) + e2e (upload with record, upload later, anonymous 401)
+- [ ] Audit row per upload (with FK09 `audit_log`)
+- [ ] Issue photos (`foto_kendala`, FK07)
+- [ ] Weekly orphan-object report (never auto-deletes)
 - [ ] Production: least-privilege app key, TLS, console not public (PRD §11.4)
 
 ## FK11 — Public pages for warga

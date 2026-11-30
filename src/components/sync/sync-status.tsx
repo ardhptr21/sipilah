@@ -37,27 +37,37 @@ export function useOnline() {
   );
 }
 
-/** Live counts + state for the signed-in user's outbox. */
+/** Live counts + state for the signed-in user's outbox and photo queue. */
 export function useSyncSummary(userId: string) {
   return useLiveQuery(async () => {
-    const [pending, review, state, lastSync] = await Promise.all([
-      localDb.outbox
-        .where("[userId+status]")
-        .anyOf([
-          [userId, "pending"],
-          [userId, "syncing"],
-        ])
-        .count(),
-      localDb.outbox
-        .where("[userId+status]")
-        .equals([userId, "needs_review"])
-        .count(),
-      localDb.meta.get(syncStateKey(userId)),
-      localDb.meta.get(lastSyncKey(userId)),
-    ]);
+    const [pending, review, photos, failedPhotos, state, lastSync] =
+      await Promise.all([
+        localDb.outbox
+          .where("[userId+status]")
+          .anyOf([
+            [userId, "pending"],
+            [userId, "syncing"],
+          ])
+          .count(),
+        localDb.outbox
+          .where("[userId+status]")
+          .equals([userId, "needs_review"])
+          .count(),
+        localDb.attachments
+          .where("[userId+status]")
+          .equals([userId, "menunggu_unggah"])
+          .count(),
+        localDb.attachments
+          .where("[userId+status]")
+          .equals([userId, "gagal"])
+          .count(),
+        localDb.meta.get(syncStateKey(userId)),
+        localDb.meta.get(lastSyncKey(userId)),
+      ]);
+    // Photos waiting to upload count as unsent too (they block a safe logout).
     return {
-      pending,
-      review,
+      pending: pending + photos,
+      review: review + failedPhotos,
       state: (state?.value ?? "idle") as SyncState,
       lastSync: (lastSync?.value ?? null) as string | null,
     };

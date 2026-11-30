@@ -1,5 +1,10 @@
-import { and, asc, desc, eq, gte, inArray } from "drizzle-orm";
-import type { PullResponse, RecordStatus } from "@/lib/sync-protocol";
+import { and, asc, desc, eq, gte, inArray, sql } from "drizzle-orm";
+import type {
+  OpenBatch,
+  PullResponse,
+  RecordStatus,
+  SyncEntity,
+} from "@/lib/sync-protocol";
 import * as schema from "@/server/db/schema";
 import type { Db, SyncUser } from "./types";
 
@@ -22,6 +27,7 @@ export async function buildPull(db: Db, user: SyncUser): Promise<PullResponse> {
     productTypes,
     processTypes,
     partners,
+    openBatches,
     records,
   ] = await Promise.all([
     hasFacilities
@@ -98,6 +104,7 @@ export async function buildPull(db: Db, user: SyncUser): Promise<PullResponse> {
           )
           .orderBy(asc(schema.partner.sort), asc(schema.partner.name))
       : [],
+    hasFacilities ? findOpenBatches(db, facilityIds) : [],
     recentRecords(db, user.id, since),
   ]);
 
@@ -110,11 +117,52 @@ export async function buildPull(db: Db, user: SyncUser): Promise<PullResponse> {
       productTypes,
       processTypes,
       partners,
+      openBatches,
     },
     records,
     serverTime: new Date().toISOString(),
   };
 }
+
+/** Running batches with their total input, so they can be finished offline. */
+async function findOpenBatches(
+  db: Db,
+  facilityIds: string[],
+): Promise<OpenBatch[]> {
+  const rows = await db
+    .select({
+      id: schema.batch.id,
+      facilityId: schema.batch.facilityId,
+      processTypeId: schema.batch.processTypeId,
+      startedAt: schema.batch.occurredAt,
+      inputDag: sql<number>`coalesce(sum(${schema.batchInput.weightDag}), 0)::int`,
+    })
+    .from(schema.batch)
+    .leftJoin(schema.batchInput, eq(schema.batchInput.batchId, schema.batch.id))
+    .where(
+      and(
+        inArray(schema.batch.facilityId, facilityIds),
+        eq(schema.batch.status, "berjalan"),
+      ),
+    )
+    .groupBy(schema.batch.id)
+    .orderBy(asc(schema.batch.occurredAt));
+  return rows.map((r) => ({
+    ...r,
+    inputDag: Number(r.inputDag),
+    startedAt: r.startedAt.toISOString(),
+  }));
+}
+
+/** Tables of device-created records; each has the shared record columns. */
+const RECORD_TABLES = [
+  ["intake", schema.intake],
+  ["residue_shipment", schema.residueShipment],
+  ["distribution", schema.distribution],
+  ["batch_start", schema.batch],
+  ["loss", schema.lossRecord],
+  ["stock_count", schema.stockCount],
+] as const satisfies readonly (readonly [SyncEntity, unknown])[];
 
 /** Server status of the user's own records of every type, newest first. */
 async function recentRecords(
@@ -122,41 +170,25 @@ async function recentRecords(
   userId: string,
   since: Date,
 ): Promise<RecordStatus[]> {
-  const intake = schema.intake;
-  const residue = schema.residueShipment;
-  const [intakes, residues] = await Promise.all([
-    db
-      .select({
-        id: intake.id,
-        validationStatus: intake.validationStatus,
-        dupFlag: intake.dupFlag,
-        version: intake.version,
-        occurredAt: intake.occurredAt,
-      })
-      .from(intake)
-      .where(and(eq(intake.recordedBy, userId), gte(intake.occurredAt, since)))
-      .orderBy(desc(intake.occurredAt))
-      .limit(RECENT_LIMIT),
-    db
-      .select({
-        id: residue.id,
-        validationStatus: residue.validationStatus,
-        dupFlag: residue.dupFlag,
-        version: residue.version,
-        occurredAt: residue.occurredAt,
-      })
-      .from(residue)
-      .where(
-        and(eq(residue.recordedBy, userId), gte(residue.occurredAt, since)),
-      )
-      .orderBy(desc(residue.occurredAt))
-      .limit(RECENT_LIMIT),
-  ]);
-
-  return [
-    ...intakes.map((r) => ({ ...r, entity: "intake" as const })),
-    ...residues.map((r) => ({ ...r, entity: "residue_shipment" as const })),
-  ]
+  const perTable = await Promise.all(
+    RECORD_TABLES.map(async ([entity, t]) => {
+      const rows = await db
+        .select({
+          id: t.id,
+          validationStatus: t.validationStatus,
+          dupFlag: t.dupFlag,
+          version: t.version,
+          occurredAt: t.occurredAt,
+        })
+        .from(t)
+        .where(and(eq(t.recordedBy, userId), gte(t.occurredAt, since)))
+        .orderBy(desc(t.occurredAt))
+        .limit(RECENT_LIMIT);
+      return rows.map((r) => ({ ...r, entity }));
+    }),
+  );
+  return perTable
+    .flat()
     .sort((a, b) => b.occurredAt.getTime() - a.occurredAt.getTime())
     .slice(0, RECENT_LIMIT)
     .map(({ occurredAt: _, ...r }) => r);

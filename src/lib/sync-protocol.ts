@@ -5,12 +5,25 @@ import { z } from "zod";
 export const MAX_OPS_PER_PUSH = 50;
 
 /** Record types the device can create offline. Add one here + a server handler. */
-export const SYNC_ENTITIES = ["intake", "residue_shipment"] as const;
+export const SYNC_ENTITIES = [
+  "intake",
+  "residue_shipment",
+  "distribution",
+  "batch_start",
+  "batch_finish",
+  "loss",
+  "stock_count",
+] as const;
 export type SyncEntity = (typeof SYNC_ENTITIES)[number];
 
 export const ENTITY_LABEL: Record<SyncEntity, string> = {
   intake: "Penerimaan",
   residue_shipment: "Residu ke TPA",
+  distribution: "Penyaluran",
+  batch_start: "Mulai olah",
+  batch_finish: "Selesai olah",
+  loss: "Susut",
+  stock_count: "Stok opname",
 };
 
 export const syncOpSchema = z.object({
@@ -65,6 +78,16 @@ export type MasterData = {
   productTypes: { id: string; name: string }[];
   processTypes: { id: string; name: string }[];
   partners: { id: string; facilityId: string; name: string; type: string }[];
+  /** Batches still `berjalan` at the user's facilities (to finish them offline). */
+  openBatches: OpenBatch[];
+};
+
+export type OpenBatch = {
+  id: string;
+  facilityId: string;
+  processTypeId: string;
+  startedAt: string;
+  inputDag: number;
 };
 
 export type RecordStatus = {
