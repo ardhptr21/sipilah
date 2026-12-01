@@ -3,7 +3,6 @@
 import { cn } from "cn";
 import { AlertTriangle, Check, Save, Truck } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { toast } from "sonner";
 import { v7 as uuidv7 } from "uuid";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -23,6 +22,7 @@ import { type ResiduePayload, residuePayloadSchema } from "@/lib/residue";
 import { formatKg, parseKg } from "@/lib/weight";
 import { getMeta, localDb, setMeta } from "@/offline/db";
 import { enqueueRecord, requestSync } from "@/offline/sync-engine";
+import { toastSaved } from "./form-parts";
 import { PhotoField, queuePickedPhoto } from "./photo-field";
 import { MethodToggle } from "./pickers";
 import { MasterMissing, useMasterData } from "./use-master-data";
@@ -172,7 +172,12 @@ export function ResidueForm({
       const destination =
         destinations.find((d) => d.id === valid.partnerId)?.name ?? "";
       const summary = `${formatKg(valid.weightDag)} kg → ${destination}`;
-      await enqueueRecord(userId, "residue_shipment", valid, summary);
+      const saved = await enqueueRecord(
+        userId,
+        "residue_shipment",
+        valid,
+        summary,
+      );
       await queuePickedPhoto(userId, "residue_shipment", valid.id, photo);
       requestSync();
       await Promise.all([
@@ -180,7 +185,7 @@ export function ResidueForm({
         setMeta(metaKey("staff", userId), valid.staffName),
         setMeta(metaKey("vehicle", userId), valid.vehicle ?? ""),
       ]);
-      toast.success("Tersimpan di perangkat", { description: summary });
+      toastSaved(saved, "Tersimpan di perangkat", { description: summary });
       setWeight("");
       setNote("");
       setPhoto(null);

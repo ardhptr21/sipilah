@@ -1,10 +1,11 @@
-import { Clock } from "lucide-react";
+import { Clock, QrCode } from "lucide-react";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { PublicShell, PublicTitle } from "@/components/public/public-shell";
 import { Skeleton } from "@/components/ui/skeleton";
-import { WEEKDAY_LABEL } from "@/lib/schedule";
+import { areaSlug, WEEKDAY_LABEL } from "@/lib/schedule";
 import { publicSchedule, type ScheduleRow } from "@/server/public-data";
 
 export const metadata: Metadata = {
@@ -19,6 +20,12 @@ export default function JadwalPage() {
         title="Jadwal layanan"
         description="Kapan sampah di wilayahmu diambil. Siapkan sampah yang sudah dipilah sebelum jam layanan."
       />
+      <Link
+        href="/jadwal/poster"
+        className="inline-flex w-fit items-center gap-2 rounded-md border-2 border-ink bg-card px-3 py-2 text-sm font-bold shadow-brutal-sm hover:bg-muted"
+      >
+        <QrCode aria-hidden className="size-4" /> Cetak poster QR per wilayah
+      </Link>
       <Suspense fallback={<Skeleton className="h-72" />}>
         <Schedule />
       </Suspense>
@@ -54,8 +61,9 @@ async function Schedule() {
             {[...areas].map(([area, slots]) => (
               <li
                 key={area}
+                id={areaSlug(facility, area)}
                 data-testid="schedule-area"
-                className="rounded-md border-3 border-ink bg-card p-4 shadow-brutal"
+                className="scroll-mt-28 rounded-md border-3 border-ink bg-card p-4 shadow-brutal target:bg-secondary"
               >
                 <p className="font-heading text-xl font-bold">{area}</p>
                 <ul className="mt-2 flex flex-col gap-1">

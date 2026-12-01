@@ -364,7 +364,8 @@ export function MasterItem({
   id: string;
   active: boolean;
   title: string;
-  meta: string;
+  /** Second line (code, contact, time…); omitted when there is nothing to add. */
+  meta?: string;
   swatch?: string;
 }) {
   const [state, formAction, pending] = useActionState(toggleActiveAction, null);
@@ -385,10 +386,11 @@ export function MasterItem({
         >
           {title}
         </p>
-        <p className="truncate-reveal font-mono text-xs text-muted-foreground">
-          {meta}
-          {!active && " · nonaktif"}
-        </p>
+        {(meta || !active) && (
+          <p className="truncate-reveal font-mono text-xs text-muted-foreground">
+            {[meta, active ? null : "nonaktif"].filter(Boolean).join(" · ")}
+          </p>
+        )}
       </div>
       <form action={formAction}>
         <input type="hidden" name="kind" value={kind} />

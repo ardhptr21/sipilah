@@ -13,6 +13,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { PageTitle } from "@/components/auth/page-title";
+import { TodayPanel } from "@/components/capture/today-panel";
 import { TileGridSkeleton } from "@/components/skeletons";
 import { RECORDER_ROLES } from "@/lib/roles";
 import { requireRole } from "@/server/auth/session";
@@ -84,6 +85,7 @@ async function Catat() {
         title={`Halo, ${user.name}`}
         description={`Pencatatan untuk ${facilities}. Semua formulir bisa dipakai tanpa sinyal; terkirim otomatis saat ada sinyal.`}
       />
+      <TodayPanel userId={user.id} />
       <div className="grid grid-cols-2 gap-4 md:grid-cols-3">
         {tiles.map(({ label, icon: Icon, color, href }) =>
           href ? (

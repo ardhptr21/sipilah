@@ -1,6 +1,7 @@
 import { ArrowRight } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
+import { GuideSearch } from "@/components/public/guide-search";
 import { PublicShell, PublicTitle } from "@/components/public/public-shell";
 import { GUIDE } from "@/content/panduan";
 
@@ -17,6 +18,7 @@ export default function PanduanPage() {
         title="Panduan pilah"
         description="Pisahkan sejak di rumah. Sampah yang terpilah bisa diolah; yang tercampur berakhir di TPA Jatibarang."
       />
+      <GuideSearch guide={GUIDE} />
       <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {GUIDE.map((g) => (
           <li key={g.slug}>

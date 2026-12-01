@@ -39,6 +39,8 @@ export type MasterPanel = {
   description: string;
   form: React.ReactNode;
   list: React.ReactNode;
+  /** First row of the tab: the TPS 3R picker, or a "shared" note. */
+  header?: React.ReactNode;
 };
 
 /**
@@ -110,6 +112,7 @@ export function MasterTabs({ panels }: { panels: MasterPanel[] }) {
       {panels.map((p) => (
         <TabsContent key={p.key} value={p.key} className="min-w-0">
           <div className="flex flex-col gap-6">
+            {p.header}
             {/* List first, add form below it: looking things up is more common than adding. */}
             <section className="order-2 rounded-md border-3 border-ink bg-card p-5 shadow-brutal">
               <h2 className="text-xl">Tambah {p.label.toLowerCase()}</h2>

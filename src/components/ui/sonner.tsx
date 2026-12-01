@@ -43,6 +43,8 @@ const Toaster = ({ ...props }: ToasterProps) => {
           toast:
             "cn-toast !border-3 !shadow-brutal !font-heading !text-sm !font-bold",
           description: "!font-sans !font-normal",
+          actionButton:
+            "!h-9 !rounded-md !border-2 !border-ink !bg-card !px-3 !font-heading !text-sm !font-bold !text-ink",
         },
       }}
       {...props}

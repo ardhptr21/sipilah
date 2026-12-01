@@ -2,7 +2,9 @@ import { ArrowLeft, Ban, Check, Lightbulb } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import { PublicShell } from "@/components/public/public-shell";
+import { Skeleton } from "@/components/ui/skeleton";
 import { GUIDE, guideBySlug } from "@/content/panduan";
 
 export function generateStaticParams() {
@@ -18,12 +20,11 @@ export async function generateMetadata({
     : { title: "Panduan pilah" };
 }
 
-export default async function GuidePage({
+export default function GuidePage({
   params,
 }: PageProps<"/panduan/[kategori]">) {
-  const g = guideBySlug((await params).kategori);
-  if (!g) notFound();
-
+  // URL data is read inside Suspense, so the shell (header, back link) is
+  // shared by every category and navigation paints at once.
   return (
     <PublicShell active="/panduan">
       <Link
@@ -32,6 +33,33 @@ export default async function GuidePage({
       >
         <ArrowLeft aria-hidden className="size-4" /> Semua kategori
       </Link>
+      <Suspense fallback={<GuideSkeleton />}>
+        <GuideDetail params={params} />
+      </Suspense>
+    </PublicShell>
+  );
+}
+
+function GuideSkeleton() {
+  return (
+    <div className="flex flex-col gap-6" aria-busy="true">
+      <Skeleton className="h-40 border-3 border-ink" />
+      <div className="grid gap-4 md:grid-cols-2">
+        <Skeleton className="h-56" />
+        <Skeleton className="h-56" />
+      </div>
+    </div>
+  );
+}
+
+async function GuideDetail({
+  params,
+}: Pick<PageProps<"/panduan/[kategori]">, "params">) {
+  const g = guideBySlug((await params).kategori);
+  if (!g) notFound();
+
+  return (
+    <>
       <div
         className={`rounded-md border-3 border-ink p-6 shadow-brutal-lg bg-${g.colorToken}`}
       >
@@ -53,7 +81,7 @@ export default async function GuidePage({
         />
       </div>
       <List title="Tips" items={g.tips} icon={Lightbulb} tone="bg-secondary" />
-    </PublicShell>
+    </>
   );
 }
 

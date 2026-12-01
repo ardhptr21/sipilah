@@ -48,3 +48,13 @@ export const closureSchema = z.object({
     .min(3, "Tulis alasan tutup, mis. libur nasional.")
     .max(120, "Alasan maksimal 120 karakter."),
 });
+
+/** Stable anchor for an area on /jadwal (QR posters link straight to it). */
+export function areaSlug(facility: string, area: string) {
+  return `${facility}-${area}`
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+}

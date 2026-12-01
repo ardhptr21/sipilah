@@ -45,7 +45,10 @@ export function FacilitySwitcher({
           defaultValue={facilityId}
           disabled={pending}
           onChange={(e) => {
-            const q = new URLSearchParams({ ...params, tps: e.target.value });
+            // Keep everything else in the URL (period, open tab, …).
+            const q = new URLSearchParams(window.location.search);
+            for (const [k, v] of Object.entries(params)) q.set(k, v);
+            q.set("tps", e.target.value);
             startTransition(() => router.push(`${path}?${q}`));
           }}
           size="sm"

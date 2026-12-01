@@ -1,5 +1,6 @@
 import { cn } from "cn";
-import { AlertTriangle, Clock } from "lucide-react";
+import { AlertTriangle, ArrowRight, Clock } from "lucide-react";
+import Link from "next/link";
 import { formatDateTime } from "@/lib/format";
 import {
   RECORD_LABEL,
@@ -80,6 +81,12 @@ export function RecordText({ item }: { item: RecordItemData }) {
           Alasan: {item.statusReason}
         </p>
       )}
+      <Link
+        href={`/app/catatan/${item.type}/${item.id}`}
+        className="mt-1 inline-flex items-center gap-1 text-sm font-bold underline decoration-2 underline-offset-4"
+      >
+        Rincian <ArrowRight aria-hidden className="size-3.5" />
+      </Link>
     </div>
   );
 }

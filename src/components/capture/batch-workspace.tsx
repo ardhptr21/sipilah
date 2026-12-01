@@ -4,7 +4,6 @@ import { cn } from "cn";
 import { useLiveQuery } from "dexie-react-hooks";
 import { ArrowLeft, Cog, Flag, Play, Plus, X } from "lucide-react";
 import { useMemo, useState } from "react";
-import { toast } from "sonner";
 import { v7 as uuidv7 } from "uuid";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -35,6 +34,7 @@ import {
   NoteField,
   OptionTiles,
   SaveButton,
+  toastSaved,
 } from "./form-parts";
 import { MethodToggle } from "./pickers";
 import { MasterMissing, useMasterData } from "./use-master-data";
@@ -394,8 +394,13 @@ function StartForm({
     setSaving(true);
     try {
       const summary = `${processName(master, processTypeId)} · ${formatKg(total)} kg bahan`;
-      await enqueueRecord(userId, "batch_start", parsed.data, summary);
-      toast.success("Batch dimulai, tersimpan di perangkat", {
+      const saved = await enqueueRecord(
+        userId,
+        "batch_start",
+        parsed.data,
+        summary,
+      );
+      toastSaved(saved, "Batch dimulai, tersimpan di perangkat", {
         description: summary,
       });
       onDone();
@@ -519,8 +524,13 @@ function FinishForm({
     setSaving(true);
     try {
       const summary = `${processName(master, batch.processTypeId)} · ${formatKg(productDag)} kg produk`;
-      await enqueueRecord(userId, "batch_finish", parsed.data, summary);
-      toast.success("Batch selesai, tersimpan di perangkat", {
+      const saved = await enqueueRecord(
+        userId,
+        "batch_finish",
+        parsed.data,
+        summary,
+      );
+      toastSaved(saved, "Batch selesai, tersimpan di perangkat", {
         description: summary,
       });
       onDone();

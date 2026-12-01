@@ -2,7 +2,6 @@
 
 import { cn } from "cn";
 import { useState } from "react";
-import { toast } from "sonner";
 import { v7 as uuidv7 } from "uuid";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -28,6 +27,7 @@ import {
   FormError,
   NoteField,
   SaveButton,
+  toastSaved,
 } from "./form-parts";
 import { MethodToggle } from "./pickers";
 import { MasterMissing, useMasterData } from "./use-master-data";
@@ -135,8 +135,13 @@ export function StockCountForm({
     setSaving(true);
     try {
       const summary = `${formatKg(total)} kg di ${lines.length} baris`;
-      await enqueueRecord(userId, "stock_count", parsed.data, summary);
-      toast.success("Stok opname tersimpan di perangkat", {
+      const saved = await enqueueRecord(
+        userId,
+        "stock_count",
+        parsed.data,
+        summary,
+      );
+      toastSaved(saved, "Stok opname tersimpan di perangkat", {
         description: summary,
       });
       setValues({});
@@ -271,8 +276,10 @@ export function LossForm({
     setSaving(true);
     try {
       const summary = `${formatKg(parsed.data.weightDag)} kg · ${parsed.data.reason}`;
-      await enqueueRecord(userId, "loss", parsed.data, summary);
-      toast.success("Susut tersimpan di perangkat", { description: summary });
+      const saved = await enqueueRecord(userId, "loss", parsed.data, summary);
+      toastSaved(saved, "Susut tersimpan di perangkat", {
+        description: summary,
+      });
       setWeight("");
       setReason("");
     } catch {

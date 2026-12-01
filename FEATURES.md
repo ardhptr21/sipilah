@@ -3,7 +3,7 @@
 Status of every feature in [docs/PRD.md](docs/PRD.md). Tick items as they land; link the PR next to big ones.
 
 **Legend:** `[x]` done · `[ ]` to do · 🟡 = partially done (see notes)
-**Last updated:** 1 Dec 2026 (clock-skew flag, storage status, axe checks, auth e2e, orphan report, toast restyle)
+**Last updated:** 1 Dec 2026 (usability features: undo, repeat load, today panel, record detail, bell, setup checklist, printable report, deltas, guide search, impact, QR posters)
 
 ## Progress at a glance
 
@@ -209,6 +209,20 @@ Status of every feature in [docs/PRD.md](docs/PRD.md). Tick items as they land; 
 - [x] `/hasil` last 3 months per facility: received, products, residue to TPA, residue ratio, days (validated only, no personal data, hourly cache; same `periodTotals` as the dashboard)
 - [x] Open Graph images per page (drawn in code: text + colour blocks)
 - [x] Public pages never touch the DB at build time (`connection()` before cached reads)
+
+## Usability features (after the PRD baseline)
+
+- [x] Intake "Ulangi muatan terakhir": one tap repeats category, area, container and method; only the weight is typed
+- [x] Undo after saving: every capture form's toast has "Batalkan" for 10 s; new records wait out that window before syncing ("Sinkronkan" sends at once)
+- [x] Beranda catat "Hari ini" panel (from the device, works offline): kg received today, records today, unsent / needs review, running batches
+- [x] Record detail `/app/catatan/[jenis]/[id]`: fields, flags, validation, proof photos, correction requests, audit history; "Rincian" link on every record; other facility = 404
+- [x] Notification bell (`/api/notifikasi`): pending validations, corrections, new / high issues, my rejected records, decided corrections, issues where I am PIC
+- [x] "Siapkan TPS 3R" checklist on Ringkasan for PJ/admin until the facility is set up
+- [x] Printable report `/app/laporan` (A4, print-to-PDF): totals vs previous period, categories, weekly bars, mass balance, open issues, data notes, signature
+- [x] Ringkasan KPIs show ▲/▼ vs the previous period (residue and loss: down is good)
+- [x] Panduan search "Buang ke mana?" across every example, with where it goes or doesn't
+- [x] /hasil: 6-month trend bars and "Tidak berakhir di TPA" since the first record
+- [x] QR posters `/jadwal/poster`: one A4 per area with its schedule and QR codes to /jadwal (that area) and /panduan
 
 ## Quality, operations & gates
 

@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, sql } from "drizzle-orm";
 import { cacheLife, cacheTag } from "next/cache";
 import { residueRatio } from "@/lib/balance";
 import { operatingDays, periodOf, shiftPeriod } from "@/lib/period";
@@ -24,10 +24,48 @@ export type FacilityResults = {
   facilityId: string;
   name: string;
   kelurahan: string | null;
+  /** Newest first. */
   months: MonthlyResult[];
+  /** All validated records since the first one (ISO date of the first). */
+  impact: { masukDag: number; residuDag: number; since: string | null };
 };
 
-const MONTHS = 3;
+/** All-time validated intake and residue out for one facility. */
+async function allTime(facilityId: string) {
+  const ok = "tervalidasi" as const;
+  const [[intake], [residue]] = await Promise.all([
+    db
+      .select({
+        dag: sql<number>`coalesce(sum(${schema.intake.netDag}), 0)::int`,
+        first: sql<string | null>`min(${schema.intake.occurredAt})::text`,
+      })
+      .from(schema.intake)
+      .where(
+        and(
+          eq(schema.intake.facilityId, facilityId),
+          eq(schema.intake.validationStatus, ok),
+        ),
+      ),
+    db
+      .select({
+        dag: sql<number>`coalesce(sum(${schema.residueShipment.weightDag}), 0)::int`,
+      })
+      .from(schema.residueShipment)
+      .where(
+        and(
+          eq(schema.residueShipment.facilityId, facilityId),
+          eq(schema.residueShipment.validationStatus, ok),
+        ),
+      ),
+  ]);
+  return {
+    masukDag: Number(intake?.dag ?? 0),
+    residuDag: Number(residue?.dag ?? 0),
+    since: intake?.first ?? null,
+  };
+}
+
+const MONTHS = 6;
 
 export async function publicResults(): Promise<{
   facilities: FacilityResults[];
@@ -75,6 +113,7 @@ export async function publicResults(): Promise<{
       name: f.name,
       kelurahan: f.kelurahan,
       months,
+      impact: await allTime(f.id),
     });
   }
   return { facilities: out, generatedAt: new Date().toISOString() };

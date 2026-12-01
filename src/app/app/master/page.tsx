@@ -1,4 +1,4 @@
-import { asc, desc, eq, inArray } from "drizzle-orm";
+import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import type { Metadata } from "next";
 import { forbidden } from "next/navigation";
 import { Suspense } from "react";
@@ -14,6 +14,7 @@ import {
   MasterItem,
 } from "@/components/master/master-forms";
 import { MasterTabs } from "@/components/master/master-tabs";
+import { FacilitySwitcher } from "@/components/reports/facility-switcher";
 import { MasterPageSkeleton } from "@/components/skeletons";
 import { PARTNER_TYPE_LABEL, type PartnerType } from "@/lib/partners";
 import { WEEKDAY_LABEL } from "@/lib/schedule";
@@ -45,7 +46,7 @@ import {
 
 export const metadata: Metadata = { title: "Data master" };
 
-export default function MasterPage() {
+export default function MasterPage({ searchParams }: PageProps<"/app/master">) {
   return (
     <>
       <PageTitle
@@ -53,7 +54,7 @@ export default function MasterPage() {
         description="Daftar pilihan yang dipakai formulir pencatatan: kategori, wadah, wilayah, produk, proses, mitra, jadwal layanan, dan hari tutup. Data yang belum dipakai bisa dihapus; yang sudah dipakai catatan cukup dinonaktifkan agar riwayat tetap utuh."
       />
       <Suspense fallback={<MasterPageSkeleton />}>
-        <Master />
+        <Master searchParams={searchParams} />
       </Suspense>
     </>
   );
@@ -66,8 +67,13 @@ const GROUP_LABEL: Record<string, string> = {
   b3: "B3",
 };
 
-async function Master() {
+async function Master({
+  searchParams,
+}: {
+  searchParams: PageProps<"/app/master">["searchParams"];
+}) {
   const user = await requireUser("/app/master");
+  const params = await searchParams;
   const pjFacilityIds = user.memberships
     .filter((m) => m.role === "penanggung_jawab")
     .map((m) => m.facilityId);
@@ -77,10 +83,19 @@ async function Master() {
     ? undefined
     : inArray(facility.id, pjFacilityIds);
 
+  // Per-facility lists follow the TPS 3R chosen in the first row (?tps=).
+  const facilities = await db
+    .select({ id: facility.id, name: facility.name, code: facility.code })
+    .from(facility)
+    .where(and(facilityFilter, eq(facility.active, true)))
+    .orderBy(asc(facility.name));
+  const selected = facilities.find((f) => f.id === params.tps) ?? facilities[0];
+  // No active facility yet: per-facility lists are simply empty.
+  const selectedId = selected?.id ?? "00000000-0000-0000-0000-000000000000";
+
   const [
     categories,
     containers,
-    facilities,
     areas,
     products,
     processes,
@@ -94,11 +109,6 @@ async function Master() {
       .orderBy(asc(wasteCategory.sort), asc(wasteCategory.name)),
     db.select().from(container).orderBy(asc(container.name)),
     db
-      .select({ id: facility.id, name: facility.name, code: facility.code })
-      .from(facility)
-      .where(facilityFilter)
-      .orderBy(asc(facility.name)),
-    db
       .select({
         id: serviceArea.id,
         name: serviceArea.name,
@@ -108,7 +118,7 @@ async function Master() {
       })
       .from(serviceArea)
       .innerJoin(facility, eq(serviceArea.facilityId, facility.id))
-      .where(facilityFilter)
+      .where(eq(serviceArea.facilityId, selectedId))
       .orderBy(
         asc(facility.name),
         asc(serviceArea.sort),
@@ -133,7 +143,7 @@ async function Master() {
       })
       .from(partner)
       .innerJoin(facility, eq(partner.facilityId, facility.id))
-      .where(facilityFilter)
+      .where(eq(partner.facilityId, selectedId))
       .orderBy(asc(facility.name), asc(partner.sort), asc(partner.name)),
     db
       .select({
@@ -148,7 +158,7 @@ async function Master() {
       .from(serviceSchedule)
       .innerJoin(serviceArea, eq(serviceSchedule.serviceAreaId, serviceArea.id))
       .innerJoin(facility, eq(serviceSchedule.facilityId, facility.id))
-      .where(facilityFilter)
+      .where(eq(serviceSchedule.facilityId, selectedId))
       .orderBy(
         asc(serviceArea.sort),
         asc(serviceArea.name),
@@ -165,7 +175,7 @@ async function Master() {
       })
       .from(facilityClosure)
       .innerJoin(facility, eq(facilityClosure.facilityId, facility.id))
-      .where(facilityFilter)
+      .where(eq(facilityClosure.facilityId, selectedId))
       .orderBy(desc(facilityClosure.date))
       .limit(120),
   ]);
@@ -181,6 +191,7 @@ async function Master() {
       panels={[
         {
           key: "kategori",
+          header: <SharedNote />,
           label: "Kategori",
           total: categories.length,
           active: activeCount(categories),
@@ -201,6 +212,7 @@ async function Master() {
         },
         {
           key: "wadah",
+          header: <SharedNote />,
           label: "Wadah",
           total: containers.length,
           active: activeCount(containers),
@@ -220,12 +232,15 @@ async function Master() {
         },
         {
           key: "wilayah",
+          header: (
+            <FacilityRow facilities={facilities} selectedId={selected?.id} />
+          ),
           label: "Wilayah",
           total: areas.length,
           active: activeCount(areas),
           description:
             "Asal sampah per RT/RW atau kelurahan. Tanpa data rumah tangga.",
-          form: <AddAreaForm facilities={facilities} />,
+          form: <AddAreaForm facilities={selected ? [selected] : []} />,
           list: byActive(areas).map((a) => (
             <MasterItem
               key={a.id}
@@ -233,12 +248,12 @@ async function Master() {
               id={a.id}
               active={a.active}
               title={a.name}
-              meta={a.facilityName}
             />
           )),
         },
         {
           key: "produk",
+          header: <SharedNote />,
           label: "Produk",
           total: products.length,
           active: activeCount(products),
@@ -252,12 +267,12 @@ async function Master() {
               id={p.id}
               active={p.active}
               title={p.name}
-              meta="Jenis produk"
             />
           )),
         },
         {
           key: "proses",
+          header: <SharedNote />,
           label: "Proses",
           total: processes.length,
           active: activeCount(processes),
@@ -271,18 +286,20 @@ async function Master() {
               id={p.id}
               active={p.active}
               title={p.name}
-              meta="Jenis proses"
             />
           )),
         },
         {
           key: "mitra",
+          header: (
+            <FacilityRow facilities={facilities} selectedId={selected?.id} />
+          ),
           label: "Mitra",
           total: partners.length,
           active: activeCount(partners),
           description:
             "Penerima produk (pengepul, bank sampah) dan tujuan residu (TPA, pengangkut).",
-          form: <AddPartnerForm facilities={facilities} />,
+          form: <AddPartnerForm facilities={selected ? [selected] : []} />,
           list: byActive(partners).map((p) => (
             <MasterItem
               key={p.id}
@@ -290,11 +307,7 @@ async function Master() {
               id={p.id}
               active={p.active}
               title={p.name}
-              meta={[
-                PARTNER_TYPE_LABEL[p.type as PartnerType],
-                p.contact,
-                facilities.length > 1 ? p.facilityName : null,
-              ]
+              meta={[PARTNER_TYPE_LABEL[p.type as PartnerType], p.contact]
                 .filter(Boolean)
                 .join(" · ")}
             />
@@ -302,6 +315,9 @@ async function Master() {
         },
         {
           key: "jadwal",
+          header: (
+            <FacilityRow facilities={facilities} selectedId={selected?.id} />
+          ),
           label: "Jadwal",
           total: schedules.length,
           active: activeCount(schedules),
@@ -331,12 +347,15 @@ async function Master() {
         },
         {
           key: "libur",
+          header: (
+            <FacilityRow facilities={facilities} selectedId={selected?.id} />
+          ),
           label: "Hari tutup",
           total: closures.length,
           active: activeCount(closures),
           description:
             "Hari TPS 3R tidak beroperasi. Mengurangi hari operasional di Ringkasan.",
-          form: <AddClosureForm facilities={facilities} />,
+          form: <AddClosureForm facilities={selected ? [selected] : []} />,
           list: byActive(closures).map((c) => (
             <MasterItem
               key={c.id}
@@ -344,13 +363,53 @@ async function Master() {
               id={c.id}
               active={c.active}
               title={formatDate(c.date)}
-              meta={[c.reason, facilities.length > 1 ? c.facilityName : null]
-                .filter(Boolean)
-                .join(" · ")}
+              meta={[c.reason].filter(Boolean).join(" · ")}
             />
           )),
         },
       ]}
     />
+  );
+}
+
+/** First row of a per-TPS tab: which TPS 3R this list and its form are for. */
+function FacilityRow({
+  facilities,
+  selectedId,
+}: {
+  facilities: { id: string; name: string }[];
+  selectedId?: string;
+}) {
+  if (!selectedId) {
+    return (
+      <p className="rounded-md border-2 border-dashed border-ink p-4">
+        Belum ada TPS 3R aktif. Admin menambahkannya di Kelola TPS 3R.
+      </p>
+    );
+  }
+  if (facilities.length === 1) {
+    return (
+      <p className="w-fit rounded-md border-2 border-ink bg-card px-3 py-1.5 text-sm">
+        TPS 3R: <strong>{facilities[0].name}</strong>
+      </p>
+    );
+  }
+  return (
+    <FacilitySwitcher
+      key={selectedId}
+      path="/app/master"
+      facilities={facilities}
+      facilityId={selectedId}
+      params={{}}
+    />
+  );
+}
+
+/** First row of a shared tab: the same list is used by every TPS 3R. */
+function SharedNote() {
+  return (
+    <p className="w-fit rounded-md border-2 border-ink bg-muted px-3 py-1.5 text-sm">
+      Berlaku untuk semua TPS 3R
+    </p>
   );
 }

@@ -20,6 +20,7 @@ import {
   discardOp,
   discardPhoto,
   lastErrorKey,
+  releaseHolds,
   retryOp,
   retryPhoto,
   syncNow,
@@ -68,6 +69,7 @@ export function QueueList({ userId }: { userId: string }) {
 
   async function syncManually() {
     setSyncing(true);
+    await releaseHolds(userId);
     await syncNow(userId);
     setSyncing(false);
   }

@@ -11,11 +11,14 @@ export default function AppLayout({ children }: LayoutProps<"/app">) {
   return (
     <div className="flex min-h-full flex-1 flex-col">
       {/* The session is read at request time, so navigation streams in behind Suspense. */}
-      <Suspense fallback={<AppNavSkeleton />}>
-        <Navigation />
-      </Suspense>
-      <div className="flex flex-1 flex-col pt-14 pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pt-0 lg:pb-0 lg:pl-72">
-        <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 py-6 lg:px-8 lg:py-10">
+      {/* Navigation never prints (reports print as a clean page). */}
+      <div className="print:hidden">
+        <Suspense fallback={<AppNavSkeleton />}>
+          <Navigation />
+        </Suspense>
+      </div>
+      <div className="flex flex-1 flex-col pt-14 pb-[calc(4rem+env(safe-area-inset-bottom))] lg:pt-0 lg:pb-0 lg:pl-72 print:p-0">
+        <main className="mx-auto flex w-full max-w-6xl flex-1 flex-col px-4 py-6 lg:px-8 lg:py-10 print:max-w-none print:p-0">
           {children}
         </main>
       </div>

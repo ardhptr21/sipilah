@@ -1,8 +1,8 @@
 "use client";
 
-import { AlertTriangle, Save } from "lucide-react";
+import { useLiveQuery } from "dexie-react-hooks";
+import { AlertTriangle, History, Save } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { toast } from "sonner";
 import { v7 as uuidv7 } from "uuid";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
@@ -19,6 +19,7 @@ import {
 import { formatKg, netDag, parseKg } from "@/lib/weight";
 import { getMeta, localDb, setMeta } from "@/offline/db";
 import { enqueueRecord } from "@/offline/sync-engine";
+import { toastSaved } from "./form-parts";
 import { CategoryPicker, MethodToggle } from "./pickers";
 import { MasterMissing, useMasterData } from "./use-master-data";
 import { WeightInput } from "./weight-input";
@@ -61,6 +62,17 @@ export function IntakeForm({
   const [saving, setSaving] = useState(false);
   const formRef = useRef<HTMLFormElement>(null);
 
+  // The user's latest load on this device, for "Ulangi muatan terakhir".
+  const lastLoad = useLiveQuery(async () => {
+    const items = await localDb.outbox
+      .where("userId")
+      .equals(userId)
+      .filter((i) => i.entity === "intake")
+      .sortBy("createdAt");
+    const last = items.at(-1);
+    return last ? (last.payload as IntakePayload) : null;
+  }, [userId]);
+
   const areas = useMemo(
     () => master?.serviceAreas.filter((a) => a.facilityId === facilityId) ?? [],
     [master, facilityId],
@@ -99,6 +111,26 @@ export function IntakeForm({
     setContainerId(id);
     const c = master?.containers.find((x) => x.id === id);
     setTare(c ? formatKg(c.tareDag) : "");
+  }
+
+  /** Same category, area, container and method as the last load; weigh again. */
+  function repeatLast() {
+    if (!lastLoad || !master) return;
+    if (facilities.some((f) => f.id === lastLoad.facilityId)) {
+      setFacilityId(lastLoad.facilityId);
+    }
+    setCategoryId(lastLoad.categoryId);
+    setServiceAreaId(lastLoad.serviceAreaId);
+    setMethod(lastLoad.method);
+    if (lastLoad.containerId) chooseContainer(lastLoad.containerId);
+    else {
+      setContainerId("");
+      setTare("");
+    }
+    setGross("");
+    setDuplicateOf(null);
+    setErrors({});
+    formRef.current?.querySelector<HTMLInputElement>("#gross")?.focus();
   }
 
   function resetLoad() {
@@ -185,7 +217,7 @@ export function IntakeForm({
     try {
       const categoryName =
         master?.categories.find((c) => c.id === valid.categoryId)?.name ?? "";
-      await enqueueRecord(
+      const saved = await enqueueRecord(
         userId,
         "intake",
         valid,
@@ -193,7 +225,7 @@ export function IntakeForm({
       );
       await setMeta(`lastArea:${userId}`, serviceAreaId);
       await setMeta(`lastContainer:${userId}`, containerId);
-      toast.success("Tersimpan di perangkat", {
+      toastSaved(saved, "Tersimpan di perangkat", {
         description: `${categoryName} · ${formatKg(valid.grossDag - valid.tareDag)} kg bersih`,
       });
       resetLoad();
@@ -238,6 +270,37 @@ export function IntakeForm({
           </NativeSelect>
         </div>
       )}
+
+      {lastLoad &&
+        master.categories.some((c) => c.id === lastLoad.categoryId) && (
+          <button
+            type="button"
+            onClick={repeatLast}
+            data-testid="repeat-last"
+            className="flex min-h-12 w-full items-center gap-3 rounded-md border-2 border-dashed border-ink bg-muted px-3 py-2 text-left hover:bg-secondary focus-visible:shadow-brutal-sm focus-visible:outline-none"
+          >
+            <History aria-hidden className="size-5 shrink-0" />
+            <span className="min-w-0 flex-1">
+              <span className="block font-heading font-bold">
+                Ulangi muatan terakhir
+              </span>
+              <span className="block text-sm text-muted-foreground">
+                {[
+                  master.categories.find((c) => c.id === lastLoad.categoryId)
+                    ?.name,
+                  master.serviceAreas.find(
+                    (a) => a.id === lastLoad.serviceAreaId,
+                  )?.name,
+                  master.containers.find((c) => c.id === lastLoad.containerId)
+                    ?.name,
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+                {" — tinggal isi berat"}
+              </span>
+            </span>
+          </button>
+        )}
 
       <CategoryPicker
         categories={master.categories}

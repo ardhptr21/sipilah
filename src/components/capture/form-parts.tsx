@@ -2,6 +2,7 @@
 
 import { cn } from "cn";
 import { AlertTriangle, Check, Save } from "lucide-react";
+import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import {
@@ -11,9 +12,36 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import type { SyncEntity } from "@/lib/sync-protocol";
 import { localDb, type OutboxItem } from "@/offline/db";
+import { UNDO_WINDOW_MS, undoRecord } from "@/offline/sync-engine";
 
 // Building blocks shared by the offline capture forms (PRD §15.7): big targets,
 // native inputs, one visible error per field.
+
+/**
+ * "Saved" toast with a Batalkan action for the undo window: takes the record
+ * back while it is still only on this device.
+ */
+export function toastSaved(
+  saved: OutboxItem,
+  title: string,
+  options: { description?: string; onUndone?: () => void } = {},
+) {
+  toast.success(title, {
+    description: options.description,
+    duration: UNDO_WINDOW_MS,
+    action: {
+      label: "Batalkan",
+      onClick: async () => {
+        if (await undoRecord(saved.opId)) {
+          toast("Dibatalkan. Catatan tidak jadi dikirim.");
+          options.onUndone?.();
+        } else {
+          toast.error("Sudah terkirim. Ajukan koreksi di Catatan saya.");
+        }
+      },
+    },
+  });
+}
 
 export function FormCard({
   formRef,

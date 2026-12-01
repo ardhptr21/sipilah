@@ -23,6 +23,7 @@ export type NavIcon =
   | "pengguna"
   | "fasilitas"
   | "audit"
+  | "laporan"
   | "pengaturan";
 
 export type NavItem = {
@@ -121,6 +122,11 @@ const ITEMS = {
     short: "TPS 3R",
     icon: "fasilitas",
   },
+  laporan: {
+    href: "/app/laporan",
+    label: "Laporan",
+    icon: "laporan",
+  },
   audit: {
     href: "/app/audit",
     label: "Jejak audit",
@@ -151,7 +157,13 @@ export function buildNav(user: {
   if (canView) {
     groups.push({
       label: "Pemantauan",
-      items: [ITEMS.ringkasan, ITEMS.neraca, ITEMS.kendala, ITEMS.audit],
+      items: [
+        ITEMS.ringkasan,
+        ITEMS.neraca,
+        ITEMS.laporan,
+        ITEMS.kendala,
+        ITEMS.audit,
+      ],
     });
   }
   if (canRecord) {

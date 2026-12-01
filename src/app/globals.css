@@ -186,3 +186,9 @@
     overflow-wrap: anywhere;
   }
 }
+
+/* Printed pages (report, QR posters): A4 with a modest margin. */
+@page {
+  size: A4;
+  margin: 12mm;
+}

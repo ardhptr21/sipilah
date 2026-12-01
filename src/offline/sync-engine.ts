@@ -11,7 +11,8 @@ import {
 import { getDeviceId, localDb, type OutboxItem, setMeta } from "./db";
 
 // Foreground sync engine (PRD §12.3–12.5). Triggers: start, `online`, tab visible,
-// right after a new op, every 30 s while ops are pending, and the manual button.
+// 10 s after a new op (its undo window), every 30 s while ops are pending, and
+// the manual button.
 // Background Sync is deliberately not relied on (Safari/Firefox lack it).
 
 export type SyncState =
@@ -27,6 +28,8 @@ export const lastErrorKey = (userId: string) => `lastSyncError:${userId}`;
 
 const REQUEST_EVENT = "sipilah:sync-request";
 const INTERVAL_MS = 30_000;
+/** How long a new record waits before sending, so "Batalkan" can take it back. */
+export const UNDO_WINDOW_MS = 10_000;
 const TIMEOUT_MS = 20_000;
 
 let running: Promise<void> | null = null;
@@ -67,8 +70,16 @@ async function pushPending(userId: string): Promise<"ok" | "needs_login"> {
         [userId, "syncing"], // interrupted mid-push: safe to resend (idempotent)
       ])
       .sortBy("createdAt");
-    if (batch.length === 0) return "ok";
-    const chunk = batch.slice(0, MAX_OPS_PER_PUSH);
+    // Skip records still inside their undo window (see enqueueRecord).
+    const nowMs = Date.now();
+    const ready = batch.filter(
+      (item) =>
+        item.status === "syncing" ||
+        !item.holdUntil ||
+        new Date(item.holdUntil).getTime() <= nowMs,
+    );
+    if (ready.length === 0) return "ok";
+    const chunk = ready.slice(0, MAX_OPS_PER_PUSH);
     const now = new Date().toISOString();
 
     await localDb.outbox.bulkUpdate(
@@ -374,10 +385,46 @@ export async function enqueueRecord(
     status: "pending",
     attempts: 0,
     summary,
+    holdUntil: new Date(Date.now() + UNDO_WINDOW_MS).toISOString(),
   };
   await localDb.outbox.add(item);
-  requestSync();
+  // Sync once the undo window closes (other triggers skip held records).
+  window.setTimeout(requestSync, UNDO_WINDOW_MS + 250);
   return item;
+}
+
+/**
+ * "Batalkan" right after saving: removes the record (and any photo queued for
+ * it) while it is still only on this device. Returns false once it is being
+ * sent or already sent; then a correction request is the way.
+ */
+export async function undoRecord(opId: string): Promise<boolean> {
+  return localDb.transaction(
+    "rw",
+    localDb.outbox,
+    localDb.attachments,
+    async () => {
+      const item = await localDb.outbox.get(opId);
+      if (!item || item.status !== "pending") return false;
+      await localDb.outbox.delete(opId);
+      await localDb.attachments
+        .where("entityId")
+        .equals(item.entityId)
+        .filter((a) => a.status === "menunggu_unggah")
+        .delete();
+      return true;
+    },
+  );
+}
+
+/** Manual "Sinkronkan": send held records now instead of waiting. */
+export async function releaseHolds(userId: string) {
+  await localDb.outbox
+    .where("[userId+status]")
+    .equals([userId, "pending"])
+    .modify((item) => {
+      item.holdUntil = undefined;
+    });
 }
 
 /** Retry an op that needs review (e.g. after access was restored). */

@@ -2,7 +2,6 @@
 
 import { Handshake, Package } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { toast } from "sonner";
 import { v7 as uuidv7 } from "uuid";
 import {
   type DistributionPayload,
@@ -28,6 +27,7 @@ import {
   OptionTiles,
   recentOutbox,
   SaveButton,
+  toastSaved,
 } from "./form-parts";
 import { PhotoField, queuePickedPhoto } from "./photo-field";
 import { MethodToggle } from "./pickers";
@@ -136,11 +136,11 @@ export function DistributionForm({
       const recipient =
         recipients.find((r) => r.id === valid.partnerId)?.name ?? "";
       const summary = `${product} ${formatKg(valid.weightDag)} kg → ${recipient}`;
-      await enqueueRecord(userId, "distribution", valid, summary);
+      const saved = await enqueueRecord(userId, "distribution", valid, summary);
       await queuePickedPhoto(userId, "distribution", valid.id, photo);
       requestSync();
       await setMeta(`distribution.partner:${userId}`, valid.partnerId);
-      toast.success("Tersimpan di perangkat", { description: summary });
+      toastSaved(saved, "Tersimpan di perangkat", { description: summary });
       setWeight("");
       setNote("");
       setPhoto(null);

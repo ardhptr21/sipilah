@@ -26,6 +26,7 @@ import {
 } from "@/server/dashboard";
 import { db } from "@/server/db";
 import { openIssueCounts } from "@/server/issue-queries";
+import { type SetupStep, setupSteps } from "@/server/setup";
 import { requireViewer } from "@/server/viewer";
 
 export const metadata: Metadata = { title: "Ringkasan" };
@@ -77,6 +78,7 @@ async function Ringkasan({
     balance,
     issues,
     closures,
+    previous,
   ] = await Promise.all([
     periodTotals(db, facilityId, period),
     weeklyTrend(db, facilityId, weeks),
@@ -85,7 +87,11 @@ async function Ringkasan({
     computeBalance(db, facilityId, period),
     openIssueCounts(facilityId),
     closureDates(db, facilityId, period),
+    periodTotals(db, facilityId, shiftPeriod(period, -1)),
   ]);
+  const prev = previous.totals;
+  const prevRatio = residueRatio(prev.residuKeluar, prev.masuk);
+  const vs = period.kind === "minggu" ? "minggu lalu" : "bulan lalu";
   const days = operatingDays(period, closures);
   const ratio = residueRatio(totals.residuKeluar, totals.masuk);
   const maxCategory = Math.max(1, ...categories.map((c) => c.dag));
@@ -96,6 +102,8 @@ async function Ringkasan({
     user.memberships.some(
       (m) => m.facilityId === facilityId && m.role === "penanggung_jawab",
     );
+  const steps = canValidate ? await setupSteps(db, facilityId, user) : [];
+  const stepsLeft = steps.filter((st) => !st.done).length;
   const csv = new URLSearchParams({
     tps: facilityId,
     periode: period.kind,
@@ -119,6 +127,8 @@ async function Ringkasan({
           <Download aria-hidden className="size-5" /> Unduh CSV
         </a>
       </div>
+
+      {stepsLeft > 0 && <SetupChecklist steps={steps} left={stepsLeft} />}
 
       {/* Data quality first (PRD FK08): read the numbers with this in mind. */}
       <section
@@ -199,14 +209,31 @@ async function Ringkasan({
         aria-label="Angka utama"
         className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5"
       >
-        <Kpi label="Masuk" value={totals.masuk} testId="kpi-masuk">
+        <Kpi
+          label="Masuk"
+          value={totals.masuk}
+          previous={prev.masuk}
+          vs={vs}
+          testId="kpi-masuk"
+        >
           ditimbang {formatKg(totals.masukDitimbang)} · perkiraan{" "}
           {formatKg(totals.masukPerkiraan)}
         </Kpi>
-        <Kpi label="Produk keluar" value={totals.produkKeluar}>
+        <Kpi
+          label="Produk keluar"
+          value={totals.produkKeluar}
+          previous={prev.produkKeluar}
+          vs={vs}
+        >
           disalurkan ke pengepul/bank sampah
         </Kpi>
-        <Kpi label="Residu ke TPA" value={totals.residuKeluar}>
+        <Kpi
+          label="Residu ke TPA"
+          value={totals.residuKeluar}
+          previous={prev.residuKeluar}
+          vs={vs}
+          goodWhen="down"
+        >
           diangkut keluar
         </Kpi>
         <div
@@ -220,8 +247,22 @@ async function Ringkasan({
           <p className="text-xs">
             residu ke TPA ÷ masuk{ratio === null ? " (belum ada masuk)" : ""}
           </p>
+          {ratio !== null && prevRatio !== null && (
+            <Delta
+              change={(ratio - prevRatio) * 100}
+              unit=" poin"
+              vs={vs}
+              goodWhen="down"
+            />
+          )}
         </div>
-        <Kpi label="Susut" value={totals.susut}>
+        <Kpi
+          label="Susut"
+          value={totals.susut}
+          previous={prev.susut}
+          vs={vs}
+          goodWhen="down"
+        >
           tercatat dengan alasan
         </Kpi>
       </section>
@@ -347,14 +388,48 @@ function shortDate(key: string) {
   return `${d} ${SHORT_MONTH[m - 1]}`;
 }
 
+/** ▲/▼ against the previous period; green when the change is the good kind. */
+function Delta({
+  change,
+  unit,
+  vs,
+  goodWhen = "up",
+}: {
+  change: number;
+  unit: string;
+  vs: string;
+  goodWhen?: "up" | "down";
+}) {
+  if (!Number.isFinite(change)) return null;
+  const flat = Math.abs(change) < 0.5;
+  const good = goodWhen === "up" ? change > 0 : change < 0;
+  const text = flat
+    ? `sama dengan ${vs}`
+    : `${change > 0 ? "▲" : "▼"} ${Math.abs(change).toLocaleString("id-ID", { maximumFractionDigits: 1 })}${unit} vs ${vs}`;
+  return (
+    <p
+      data-testid="kpi-delta"
+      className={`mt-1 inline-block rounded-sm border-2 border-ink px-1.5 text-xs font-bold ${flat ? "bg-muted" : good ? "bg-primary" : "bg-destructive"}`}
+    >
+      {text}
+    </p>
+  );
+}
+
 function Kpi({
   label,
   value,
+  previous,
+  vs,
+  goodWhen = "up",
   children,
   testId,
 }: {
   label: string;
   value: number;
+  previous?: number;
+  vs?: string;
+  goodWhen?: "up" | "down";
   children: React.ReactNode;
   testId?: string;
 }) {
@@ -369,7 +444,84 @@ function Kpi({
         <span className="ml-1 text-base">kg</span>
       </p>
       <p className="text-xs text-muted-foreground">{children}</p>
+      {previous !== undefined &&
+        vs &&
+        (previous > 0 || value > 0) &&
+        (previous === 0 ? (
+          <p className="mt-1 inline-block rounded-sm border-2 border-ink bg-muted px-1.5 text-xs font-bold">
+            {vs}: belum ada
+          </p>
+        ) : (
+          <Delta
+            change={((value - previous) / previous) * 100}
+            unit="%"
+            vs={vs}
+            goodWhen={goodWhen}
+          />
+        ))}
     </div>
+  );
+}
+
+function SetupChecklist({ steps, left }: { steps: SetupStep[]; left: number }) {
+  return (
+    <section
+      aria-labelledby="siapkan-h"
+      data-testid="setup-checklist"
+      className="rounded-md border-3 border-ink bg-secondary p-5 shadow-brutal"
+    >
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h2 id="siapkan-h" className="text-xl">
+          Siapkan TPS 3R
+        </h2>
+        <p className="font-mono text-sm font-bold">
+          {steps.length - left}/{steps.length} selesai
+        </p>
+      </div>
+      <p className="mt-1 text-sm">
+        Lengkapi langkah ini agar formulir petugas dan neraca massa bisa
+        dipakai. Kartu ini hilang sendiri setelah semuanya selesai.
+      </p>
+      <ol className="mt-4 grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+        {steps.map((st) => {
+          const body = (
+            <>
+              <span
+                aria-hidden
+                className={`mt-0.5 grid size-5 shrink-0 place-items-center rounded-sm border-2 border-ink text-xs font-bold ${st.done ? "bg-primary" : "bg-white"}`}
+              >
+                {st.done ? "✓" : ""}
+              </span>
+              <span>
+                <span
+                  className={`block font-bold ${st.done ? "line-through" : ""}`}
+                >
+                  {st.label}
+                  <span className="sr-only">
+                    {st.done ? " (selesai)" : " (belum)"}
+                  </span>
+                </span>
+                <span className="block text-xs text-muted-foreground">
+                  {st.hint}
+                </span>
+              </span>
+            </>
+          );
+          const box = `flex items-start gap-3 rounded-md border-2 border-ink p-3 ${st.done ? "bg-card/60" : "bg-card shadow-brutal-sm"}`;
+          return (
+            <li key={st.key}>
+              {st.href ? (
+                <Link href={st.href} className={`${box} hover:bg-muted`}>
+                  {body}
+                </Link>
+              ) : (
+                <div className={box}>{body}</div>
+              )}
+            </li>
+          );
+        })}
+      </ol>
+    </section>
   );
 }
 

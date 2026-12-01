@@ -31,6 +31,8 @@ export type OutboxItem = {
   result?: OpResult;
   /** Short human summary for the Antrean list, e.g. "Organik · 50,00 kg". */
   summary: string;
+  /** Not sent before this time (ISO): the "Batalkan" window after saving. */
+  holdUntil?: string;
 };
 
 /** Server-side status of a record, refreshed on every pull. */

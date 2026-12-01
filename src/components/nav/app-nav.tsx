@@ -14,6 +14,7 @@ import {
   LayoutDashboard,
   LogOut,
   Menu,
+  Printer,
   Scale,
   Settings,
   Sigma,
@@ -38,6 +39,7 @@ import {
   type NavItem,
   type NavModel,
 } from "@/lib/navigation";
+import { NotificationBell } from "./notification-bell";
 import { useSignOut } from "./use-sign-out";
 
 const ICONS: Record<NavIcon, typeof Scale> = {
@@ -55,6 +57,7 @@ const ICONS: Record<NavIcon, typeof Scale> = {
   pengguna: Users,
   fasilitas: Building2,
   audit: History,
+  laporan: Printer,
   pengaturan: Settings,
 };
 
@@ -218,7 +221,10 @@ function Sidebar({
   return (
     <aside className="fixed inset-y-0 left-0 z-30 hidden w-72 flex-col border-r-3 border-ink bg-card lg:flex">
       <div className="flex shrink-0 flex-col gap-2 border-b-3 border-ink px-4 py-4">
-        <Logo />
+        <div className="flex items-center justify-between gap-2">
+          <Logo />
+          <NotificationBell />
+        </div>
         {nav.context && (
           <p className="truncate-reveal rounded-sm border-2 border-ink bg-muted px-2 py-1 text-xs font-bold">
             {nav.context}
@@ -256,7 +262,10 @@ function MobileTopBar({
           {title}
         </span>
       </div>
-      {showSync && <SyncStatusPill userId={userId} />}
+      <div className="flex shrink-0 items-center gap-2">
+        {showSync && <SyncStatusPill userId={userId} />}
+        <NotificationBell className="size-9" />
+      </div>
     </header>
   );
 }

@@ -38,6 +38,7 @@ describe("buildNav", () => {
     expect(hrefs(nav.groups)).toEqual([
       "/app/ringkasan",
       "/app/neraca",
+      "/app/laporan",
       "/app/kendala",
       "/app/audit",
       "/app/pengaturan",
@@ -65,6 +66,7 @@ describe("buildNav", () => {
     expect(hrefs(nav.groups)).toEqual([
       "/app/ringkasan",
       "/app/neraca",
+      "/app/laporan",
       "/app/kendala",
       "/app/audit",
       "/app/validasi",

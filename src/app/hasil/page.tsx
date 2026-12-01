@@ -6,7 +6,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { formatPercent } from "@/lib/balance";
 import { formatDateTime } from "@/lib/format";
 import { formatKg } from "@/lib/weight";
-import { publicResults } from "@/server/public-data";
+import { type FacilityResults, publicResults } from "@/server/public-data";
 
 export const metadata: Metadata = {
   title: "Hasil TPS 3R",
@@ -76,6 +76,10 @@ async function Results() {
                 tone="bg-accent"
               />
             </div>
+            <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.6fr)]">
+              <Impact impact={f.impact} />
+              <MonthlyTrend months={f.months} />
+            </div>
             <div className="overflow-x-auto rounded-md border-3 border-ink bg-card shadow-brutal">
               <table className="w-full min-w-[36rem] border-collapse text-sm">
                 <thead>
@@ -122,6 +126,102 @@ async function Results() {
         diterima. Bulan berjalan masih bisa bertambah setelah validasi.
       </p>
     </div>
+  );
+}
+
+function Impact({ impact }: { impact: FacilityResults["impact"] }) {
+  const kept = Math.max(0, impact.masukDag - impact.residuDag);
+  const since = impact.since
+    ? new Intl.DateTimeFormat("id-ID", {
+        month: "long",
+        year: "numeric",
+        timeZone: "Asia/Jakarta",
+      }).format(new Date(impact.since))
+    : null;
+  return (
+    <section
+      data-testid="hasil-impact"
+      className="flex flex-col justify-between gap-3 rounded-md border-3 border-ink bg-primary p-5 shadow-brutal"
+    >
+      <div>
+        <h3 className="text-lg">Tidak berakhir di TPA</h3>
+        <p className="text-sm">
+          {since ? `Sejak ${since}` : "Belum ada catatan tervalidasi"}
+        </p>
+      </div>
+      <p className="font-heading text-5xl leading-none font-bold">
+        {formatKg(kept)}
+        <span className="ml-2 text-2xl">kg</span>
+      </p>
+      <p className="text-xs">
+        Sampah diterima ({formatKg(impact.masukDag)} kg) dikurangi residu yang
+        diangkut ke TPA ({formatKg(impact.residuDag)} kg). Sebagian masih
+        tersimpan atau sedang diolah di TPS 3R.
+      </p>
+    </section>
+  );
+}
+
+/** Received vs residue out per month, oldest first, as paired bars. */
+function MonthlyTrend({ months }: { months: FacilityResults["months"] }) {
+  const ordered = [...months].reverse();
+  const max = Math.max(
+    1,
+    ...ordered.map((m) => Math.max(m.masukDag, m.residuDag)),
+  );
+  return (
+    <section className="rounded-md border-3 border-ink bg-card p-5 shadow-brutal">
+      <div className="flex flex-wrap items-baseline justify-between gap-2">
+        <h3 className="text-lg">Tren {ordered.length} bulan</h3>
+        <p className="flex gap-3 text-xs font-bold">
+          <span className="inline-flex items-center gap-1">
+            <span className="size-3 border-2 border-ink bg-cat-organik" />
+            Diterima
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <span className="size-3 border-2 border-ink bg-cat-residu" />
+            Residu ke TPA
+          </span>
+        </p>
+      </div>
+      <ol className="mt-4 flex flex-col gap-2.5" aria-label="Tren bulanan">
+        {ordered.map((m) => (
+          <li
+            key={m.label}
+            className="grid grid-cols-[5.5rem_minmax(0,1fr)] items-center gap-3"
+          >
+            <span className="text-sm font-bold">
+              {m.label.split(" ")[0].slice(0, 3)}{" "}
+              {m.label.split(" ")[1]?.slice(2)}
+            </span>
+            <span className="flex flex-col gap-1">
+              <span className="flex items-center gap-2">
+                <span
+                  className="h-3.5 border-2 border-ink bg-cat-organik"
+                  style={{
+                    width: `${Math.max((m.masukDag / max) * 100, m.masukDag ? 1 : 0)}%`,
+                  }}
+                />
+                <span className="font-mono text-xs whitespace-nowrap">
+                  {formatKg(m.masukDag)}
+                </span>
+              </span>
+              <span className="flex items-center gap-2">
+                <span
+                  className="h-3.5 border-2 border-ink bg-cat-residu"
+                  style={{
+                    width: `${Math.max((m.residuDag / max) * 100, m.residuDag ? 1 : 0)}%`,
+                  }}
+                />
+                <span className="font-mono text-xs whitespace-nowrap">
+                  {formatKg(m.residuDag)}
+                </span>
+              </span>
+            </span>
+          </li>
+        ))}
+      </ol>
+    </section>
   );
 }
 

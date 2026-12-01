@@ -11,7 +11,6 @@ import {
   Zap,
 } from "lucide-react";
 import { useState } from "react";
-import { toast } from "sonner";
 import { v7 as uuidv7 } from "uuid";
 import { Label } from "@/components/ui/label";
 import {
@@ -33,6 +32,7 @@ import {
   FormError,
   OptionTiles,
   SaveButton,
+  toastSaved,
 } from "./form-parts";
 import { PhotoField, queuePickedPhoto } from "./photo-field";
 
@@ -91,10 +91,12 @@ export function IssueForm({
     try {
       const valid: IssuePayload = parsed.data;
       const summary = `${ISSUE_TYPE_LABEL[valid.type]} · ${SEVERITY_LABEL[valid.severity].toLowerCase()}`;
-      await enqueueRecord(userId, "issue", valid, summary);
+      const saved = await enqueueRecord(userId, "issue", valid, summary);
       await queuePickedPhoto(userId, "issue", valid.id, photo);
       requestSync();
-      toast.success("Kendala tersimpan di perangkat", { description: summary });
+      toastSaved(saved, "Kendala tersimpan di perangkat", {
+        description: summary,
+      });
       setType("");
       setSeverity("");
       setImpact("");

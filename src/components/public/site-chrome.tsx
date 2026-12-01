@@ -38,7 +38,7 @@ export function SiteHeader({ active }: { active?: string }) {
     );
   };
   return (
-    <header className="sticky top-0 z-30 border-b-3 border-ink bg-card">
+    <header className="sticky top-0 z-30 border-b-3 border-ink bg-card print:hidden">
       <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 py-3">
         <LogoLink />
         <nav
@@ -66,7 +66,7 @@ export function SiteHeader({ active }: { active?: string }) {
 
 export function SiteFooter() {
   return (
-    <footer className="border-t-3 border-ink bg-card">
+    <footer className="border-t-3 border-ink bg-card print:hidden">
       <div className="mx-auto grid w-full max-w-6xl gap-8 px-4 py-10 sm:grid-cols-2 lg:grid-cols-4">
         <div className="flex flex-col gap-3 lg:col-span-2">
           <LogoLink />
