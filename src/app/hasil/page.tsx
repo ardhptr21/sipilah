@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { connection } from "next/server";
 import { Suspense } from "react";
 import { PublicShell, PublicTitle } from "@/components/public/public-shell";
+import { FacilitySwitcher } from "@/components/reports/facility-switcher";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatPercent } from "@/lib/balance";
 import { formatDateTime } from "@/lib/format";
@@ -14,7 +15,7 @@ export const metadata: Metadata = {
     "Berapa kilogram sampah diterima, diolah jadi produk, dan yang masih ke TPA Jatibarang. Data bulanan tervalidasi.",
 };
 
-export default function HasilPage() {
+export default function HasilPage({ searchParams }: PageProps<"/hasil">) {
   return (
     <PublicShell active="/hasil">
       <PublicTitle
@@ -22,23 +23,45 @@ export default function HasilPage() {
         description="Angka bulanan dari catatan yang sudah divalidasi penanggung jawab. Tanpa data pribadi."
       />
       <Suspense fallback={<Skeleton className="h-72" />}>
-        <Results />
+        <Results searchParams={searchParams} />
       </Suspense>
     </PublicShell>
   );
 }
 
-async function Results() {
+async function Results({
+  searchParams,
+}: {
+  searchParams: PageProps<"/hasil">["searchParams"];
+}) {
   await connection(); // request time only: never read the database at build
-  const { facilities, generatedAt } = await publicResults();
+  const [params, { facilities, generatedAt }] = await Promise.all([
+    searchParams,
+    publicResults(),
+  ]);
   if (facilities.length === 0) {
     return (
       <p className="text-muted-foreground">Belum ada TPS 3R yang aktif.</p>
     );
   }
+  // One TPS 3R at a time, chosen with the picker (?tps=).
+  const selected =
+    facilities.find((f) => f.facilityId === params.tps) ?? facilities[0];
   return (
     <div className="flex flex-col gap-8">
-      {facilities.map((f) => {
+      {facilities.length > 1 && (
+        <FacilitySwitcher
+          key={selected.facilityId}
+          path="/hasil"
+          facilities={facilities.map((f) => ({
+            id: f.facilityId,
+            name: f.name,
+          }))}
+          facilityId={selected.facilityId}
+          params={{}}
+        />
+      )}
+      {[selected].map((f) => {
         const latest = f.months[0];
         return (
           <section

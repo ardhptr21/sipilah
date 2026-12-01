@@ -120,6 +120,7 @@ export async function publicResults(): Promise<{
 }
 
 export type ScheduleRow = {
+  facilityId: string;
   facility: string;
   area: string;
   weekday: number;
@@ -135,6 +136,7 @@ export async function publicSchedule(): Promise<ScheduleRow[]> {
   const s = schema.serviceSchedule;
   return db
     .select({
+      facilityId: schema.facility.id,
       facility: schema.facility.name,
       area: schema.serviceArea.name,
       weekday: s.weekday,
@@ -159,4 +161,27 @@ export async function publicSchedule(): Promise<ScheduleRow[]> {
       asc(s.weekday),
       asc(s.startTime),
     );
+}
+
+export type PublicFacility = {
+  id: string;
+  name: string;
+  kelurahan: string | null;
+};
+
+/** Active facilities for the public TPS 3R pickers (/jadwal, /hasil). */
+export async function publicFacilities(): Promise<PublicFacility[]> {
+  "use cache";
+  cacheLife("hours");
+  cacheTag("hasil");
+  cacheTag("jadwal");
+  return db
+    .select({
+      id: schema.facility.id,
+      name: schema.facility.name,
+      kelurahan: schema.facility.kelurahan,
+    })
+    .from(schema.facility)
+    .where(eq(schema.facility.active, true))
+    .orderBy(asc(schema.facility.name));
 }

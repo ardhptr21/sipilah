@@ -56,16 +56,19 @@ async function Posters({
   await connection();
   const params = await searchParams;
   const only = typeof params.wilayah === "string" ? params.wilayah : null;
+  const tps = typeof params.tps === "string" ? params.tps : null;
   const rows = await publicSchedule().catch(() => [] as ScheduleRow[]);
   const origin = await siteOrigin();
 
   const areas = new Map<
     string,
-    { facility: string; area: string; slots: ScheduleRow[] }
+    { facilityId: string; facility: string; area: string; slots: ScheduleRow[] }
   >();
   for (const r of rows) {
+    if (tps && r.facilityId !== tps) continue;
     const key = areaSlug(r.facility, r.area);
     const entry = areas.get(key) ?? {
+      facilityId: r.facilityId,
       facility: r.facility,
       area: r.area,
       slots: [],
@@ -76,12 +79,11 @@ async function Posters({
   const list = [...areas].filter(([key]) => !only || key === only);
   const guideQr = await qr(`${origin}/panduan`);
   const posters = await Promise.all(
-    list.map(async ([key, a]) => ({
-      key,
-      ...a,
-      url: `${origin}/jadwal#${key}`,
-      scheduleQr: await qr(`${origin}/jadwal#${key}`),
-    })),
+    list.map(async ([key, a]) => {
+      // Opens /jadwal on this TPS 3R, scrolled to this area.
+      const url = `${origin}/jadwal?tps=${a.facilityId}#${key}`;
+      return { key, ...a, url, scheduleQr: await qr(url) };
+    }),
   );
 
   return (

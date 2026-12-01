@@ -121,6 +121,7 @@ test("public: guide search, impact on /hasil, QR posters", async ({
   const poster = page.getByTestId("poster").first();
   await expect(poster).toContainText("Jadwal ambil sampah");
   await expect(poster.locator("svg").first()).toBeVisible();
-  await expect(poster).toContainText("/jadwal#");
+  // QR opens /jadwal on this poster's TPS 3R, scrolled to the area.
+  await expect(poster).toContainText(/\/jadwal\?tps=[0-9a-f-]+#/);
   await page.context().close();
 });
