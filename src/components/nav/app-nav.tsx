@@ -135,14 +135,14 @@ function NavLinks({
                 onClick={onNavigate}
                 aria-current={isActive ? "page" : undefined}
                 className={cn(
-                  "flex h-11 items-center gap-3 rounded-md border-2 px-3 font-heading font-bold transition-colors",
+                  "flex min-h-11 items-center gap-3 rounded-md border-2 px-3 py-2 font-heading font-bold transition-colors",
                   isActive
                     ? "border-ink bg-secondary shadow-brutal-sm"
                     : "border-transparent hover:border-ink hover:bg-muted",
                 )}
               >
                 <Icon aria-hidden className="size-5 shrink-0" />
-                <span className="truncate">{item.label}</span>
+                <span className="truncate-reveal">{item.label}</span>
               </Link>
             );
           })}
@@ -183,10 +183,12 @@ function AccountBlock({ user, context }: { user: User; context: string }) {
         {user.name.trim().charAt(0).toUpperCase()}
       </span>
       <div className="min-w-0 flex-1">
-        <p className="line-clamp-2 font-heading leading-tight font-bold break-words">
+        <p className="clamp-2-reveal font-heading leading-tight font-bold break-words">
           {user.name}
         </p>
-        <p className="truncate text-xs text-muted-foreground">{context}</p>
+        <p className="truncate-reveal text-xs text-muted-foreground">
+          {context}
+        </p>
       </div>
       <button
         type="button"
@@ -218,7 +220,7 @@ function Sidebar({
       <div className="flex shrink-0 flex-col gap-2 border-b-3 border-ink px-4 py-4">
         <Logo />
         {nav.context && (
-          <p className="truncate rounded-sm border-2 border-ink bg-muted px-2 py-1 text-xs font-bold">
+          <p className="truncate-reveal rounded-sm border-2 border-ink bg-muted px-2 py-1 text-xs font-bold">
             {nav.context}
           </p>
         )}

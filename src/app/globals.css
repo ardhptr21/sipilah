@@ -148,3 +148,41 @@
     linear-gradient(to bottom, rgb(11 11 11 / 6%) 1px, transparent 1px);
   background-size: 24px 24px;
 }
+
+/*
+ * Text that is cut off with "…" only while nobody is looking at it: hovering or
+ * focusing the text, or its card marked `reveal-group`, shows it in full,
+ * wrapped. Touch screens (no hover) always show it in full.
+ */
+@utility truncate-reveal {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  &:hover,
+  :where(.reveal-group:hover, .reveal-group:focus-within) & {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+  @media (hover: none) {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+}
+
+@utility clamp-2-reveal {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  &:hover,
+  :where(.reveal-group:hover, .reveal-group:focus-within) & {
+    display: block;
+    -webkit-line-clamp: unset;
+    overflow-wrap: anywhere;
+  }
+  @media (hover: none) {
+    display: block;
+    -webkit-line-clamp: unset;
+    overflow-wrap: anywhere;
+  }
+}

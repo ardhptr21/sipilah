@@ -143,14 +143,14 @@ function IssueCard({
     <li data-testid="issue-card">
       <Link
         href={`/app/kendala/${issue.id}`}
-        className="flex flex-col gap-2 rounded-md border-2 border-ink bg-white p-3 transition-transform duration-100 hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-none motion-reduce:transition-none shadow-brutal-sm"
+        className="reveal-group flex flex-col gap-2 rounded-md border-2 border-ink bg-white p-3 transition-transform duration-100 hover:translate-x-[1px] hover:translate-y-[1px] hover:shadow-none motion-reduce:transition-none shadow-brutal-sm"
       >
         <div className="flex flex-wrap items-center gap-2">
           <IssueStatusBadge status={issue.status} />
           <SeverityBadge severity={issue.severity} />
         </div>
         <p className="font-heading font-bold">{ISSUE_TYPE_LABEL[issue.type]}</p>
-        <p className="line-clamp-2 text-sm">{issue.impact}</p>
+        <p className="clamp-2-reveal text-sm">{issue.impact}</p>
         <p className="font-mono text-xs text-muted-foreground">
           {formatDateTime(issue.occurredAt)} · {issue.reporterName}
           {issue.picName && ` · PIC ${issue.picName}`}

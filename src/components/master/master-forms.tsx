@@ -371,7 +371,7 @@ export function MasterItem({
   useToast(state);
   return (
     <li
-      className={`flex items-center gap-3 rounded-md border-2 border-ink p-2 ${active ? "bg-white" : "bg-muted"}`}
+      className={`reveal-group flex items-center gap-3 rounded-md border-2 border-ink p-2 ${active ? "bg-white" : "bg-muted"}`}
     >
       {swatch && (
         <span
@@ -380,10 +380,12 @@ export function MasterItem({
         />
       )}
       <div className="min-w-0 flex-1">
-        <p className={`truncate font-bold ${active ? "" : "line-through"}`}>
+        <p
+          className={`truncate-reveal font-bold ${active ? "" : "line-through"}`}
+        >
           {title}
         </p>
-        <p className="truncate font-mono text-xs text-muted-foreground">
+        <p className="truncate-reveal font-mono text-xs text-muted-foreground">
           {meta}
           {!active && " · nonaktif"}
         </p>

@@ -109,16 +109,16 @@ export function MasterTabs({ panels }: { panels: MasterPanel[] }) {
 
       {panels.map((p) => (
         <TabsContent key={p.key} value={p.key} className="min-w-0">
-          <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,23rem)_1fr]">
-            {/* On phones the list comes first: looking things up is more common than adding. */}
-            <section className="order-2 rounded-md border-3 border-ink bg-card p-5 shadow-brutal xl:sticky xl:top-6 xl:order-1">
+          <div className="flex flex-col gap-6">
+            {/* List first, add form below it: looking things up is more common than adding. */}
+            <section className="order-2 rounded-md border-3 border-ink bg-card p-5 shadow-brutal">
               <h2 className="text-xl">Tambah {p.label.toLowerCase()}</h2>
               <p className="mt-1 text-sm text-muted-foreground">
                 {p.description}
               </p>
               {p.form}
             </section>
-            <section className="order-1 rounded-md border-3 border-ink bg-card p-5 shadow-brutal xl:order-2">
+            <section className="order-1 rounded-md border-3 border-ink bg-card p-5 shadow-brutal">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <h2 className="text-xl">Daftar {p.label.toLowerCase()}</h2>
                 <p className="font-mono text-sm text-muted-foreground">
@@ -131,7 +131,7 @@ export function MasterTabs({ panels }: { panels: MasterPanel[] }) {
                   Belum ada data. Tambahkan lewat formulir tambah.
                 </p>
               ) : (
-                <ul className="mt-4 grid gap-2 md:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">
+                <ul className="mt-4 grid gap-2 md:grid-cols-2 2xl:grid-cols-3">
                   {p.list}
                 </ul>
               )}
