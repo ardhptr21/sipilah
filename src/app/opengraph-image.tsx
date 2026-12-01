@@ -6,7 +6,7 @@ export const contentType = "image/png";
 
 export default function Image() {
   return ogCard({
-    title: "Catat setiap kilo. Kurangi yang ke TPA.",
+    title: "Setiap kilo tercatat. Lebih sedikit ke TPA.",
     subtitle: "Kota Semarang · pencatatan TPS 3R",
     color: "#22c55e",
   });

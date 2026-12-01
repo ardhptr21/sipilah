@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 
-// PWA manifest (PRD §11, §12). Icons in /public/icons must be drawn by the team.
+// PWA manifest (PRD §11, §12). Icons in /public/icons come from docs/brand (team reference logo):
+// bun run scripts/brand/build-logo.ts && node scripts/brand/render-icons.mjs
 export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "SiPilah 3R",

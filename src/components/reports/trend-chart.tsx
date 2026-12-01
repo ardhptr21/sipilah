@@ -79,6 +79,7 @@ export function TrendChart({ data }: { data: TrendDatum[] }) {
             ))}
         </p>
       </div>
+      {/* biome-ignore lint/a11y/useSemanticElements: an <svg> can't be a <fieldset> */}
       <svg
         viewBox={`0 0 ${W} ${H}`}
         className="w-full"

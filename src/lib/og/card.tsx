@@ -1,9 +1,12 @@
 import { ImageResponse } from "next/og";
+import { LOGO_SVG } from "@/lib/brand/logo-svg";
 
 // Open Graph card for shared links (PRD FK11). Drawn in code from text and solid
-// colour blocks in the app's Neo Brutalism style; no images, no generated art.
+// colour blocks in the app's Neo Brutalism style, with the SiPilah logo.
 
 export const OG_SIZE = { width: 1200, height: 630 };
+
+const LOGO_SRC = `data:image/svg+xml;base64,${Buffer.from(LOGO_SVG).toString("base64")}`;
 
 export function ogCard({
   title,
@@ -37,15 +40,8 @@ export function ogCard({
         }}
       >
         <div style={{ display: "flex", alignItems: "center", gap: 20 }}>
-          <div
-            style={{
-              width: 64,
-              height: 64,
-              border: "6px solid #0b0b0b",
-              background: "#fffbeb",
-              display: "flex",
-            }}
-          />
+          {/* biome-ignore lint/performance/noImgElement: next/og renders plain <img> only */}
+          <img src={LOGO_SRC} width={84} height={84} alt="" />
           <div style={{ fontSize: 40, fontWeight: 700, color: "#0b0b0b" }}>
             SiPilah 3R
           </div>

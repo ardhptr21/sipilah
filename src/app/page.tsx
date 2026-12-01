@@ -13,13 +13,13 @@ import {
   Scale,
   ShieldCheck,
   Sigma,
-  Trash2,
   WifiOff,
 } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { connection } from "next/server";
 import { Suspense } from "react";
+import { SiteFooter, SiteHeader } from "@/components/public/site-chrome";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { GUIDE } from "@/content/panduan";
@@ -37,14 +37,6 @@ export const metadata: Metadata = {
   description:
     "Panduan memilah, jadwal layanan, dan hasil bulanan TPS 3R untuk warga. Pencatatan aliran sampah yang tetap jalan tanpa sinyal untuk petugas.",
 };
-
-const NAV = [
-  { href: "/panduan", label: "Panduan" },
-  { href: "/jadwal", label: "Jadwal" },
-  { href: "/hasil", label: "Hasil" },
-  { href: "#cara-kerja", label: "Cara kerja" },
-  { href: "#fitur", label: "Fitur" },
-];
 
 const STEPS = [
   {
@@ -159,65 +151,6 @@ export default function Home() {
       </main>
       <SiteFooter />
     </div>
-  );
-}
-
-function Logo() {
-  return (
-    <Link
-      href="/"
-      className="flex items-center gap-2"
-      aria-label="SiPilah 3R, beranda"
-    >
-      <span className="grid size-10 place-items-center rounded-md border-3 border-ink bg-primary shadow-brutal-sm">
-        <Trash2 aria-hidden className="size-5" />
-      </span>
-      <span className="font-heading text-xl font-bold">SiPilah 3R</span>
-    </Link>
-  );
-}
-
-function SiteHeader() {
-  return (
-    <header className="sticky top-0 z-30 border-b-3 border-ink bg-card">
-      <div className="mx-auto flex w-full max-w-6xl items-center justify-between gap-3 px-4 py-3">
-        <Logo />
-        <nav
-          aria-label="Menu utama"
-          className="hidden items-center gap-1 md:flex"
-        >
-          {NAV.map((item) => (
-            <Link
-              key={item.href}
-              href={item.href}
-              className="rounded-md border-2 border-transparent px-3 py-1.5 font-heading text-sm font-bold hover:border-ink"
-            >
-              {item.label}
-            </Link>
-          ))}
-        </nav>
-        <Button asChild size="sm">
-          <Link href="/masuk">
-            <LogIn aria-hidden /> Masuk
-          </Link>
-        </Button>
-      </div>
-      {/* Phones: the same links, scrollable in one row. */}
-      <nav
-        aria-label="Menu utama (ponsel)"
-        className="flex gap-1 overflow-x-auto border-t-2 border-ink px-3 py-2 [scrollbar-width:none] md:hidden"
-      >
-        {NAV.map((item) => (
-          <Link
-            key={item.href}
-            href={item.href}
-            className="shrink-0 rounded-md border-2 border-ink bg-white px-3 py-1 font-heading text-sm font-bold"
-          >
-            {item.label}
-          </Link>
-        ))}
-      </nav>
-    </header>
   );
 }
 
@@ -702,52 +635,5 @@ function ClosingCta() {
         </div>
       </div>
     </section>
-  );
-}
-
-function SiteFooter() {
-  return (
-    <footer className="border-t-3 border-ink bg-card">
-      <div className="mx-auto grid w-full max-w-6xl gap-8 px-4 py-10 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="flex flex-col gap-3 lg:col-span-2">
-          <Logo />
-          <p className="max-w-sm text-sm text-muted-foreground">
-            Pencatatan dan pemantauan aliran sampah TPS 3R di Kota Semarang.
-            Proyek akhir mata kuliah Smart City, Kelompok 26.
-          </p>
-        </div>
-        <nav aria-label="Untuk warga" className="flex flex-col gap-2 text-sm">
-          <p className="font-heading font-bold">Untuk warga</p>
-          <Link href="/panduan" className="hover:underline">
-            Panduan pilah
-          </Link>
-          <Link href="/jadwal" className="hover:underline">
-            Jadwal layanan
-          </Link>
-          <Link href="/hasil" className="hover:underline">
-            Hasil TPS 3R
-          </Link>
-        </nav>
-        <nav
-          aria-label="Untuk pengelola"
-          className="flex flex-col gap-2 text-sm"
-        >
-          <p className="font-heading font-bold">Untuk pengelola</p>
-          <Link href="/masuk" className="hover:underline">
-            Masuk petugas
-          </Link>
-          <Link href="#cara-kerja" className="hover:underline">
-            Cara kerja
-          </Link>
-          <Link href="#fitur" className="hover:underline">
-            Fitur
-          </Link>
-        </nav>
-      </div>
-      <p className="border-t-2 border-ink px-4 py-4 text-center text-xs text-muted-foreground">
-        Data publik berupa angka agregat yang sudah divalidasi, tanpa data
-        pribadi warga.
-      </p>
-    </footer>
   );
 }

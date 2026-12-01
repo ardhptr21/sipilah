@@ -115,6 +115,7 @@ export function DeviceStatusCard({ userId }: { userId: string }) {
             </p>
           ) : (
             <>
+              {/* biome-ignore lint/a11y/useSemanticElements: native <meter> can't take the brutalist bar styling */}
               <div
                 role="meter"
                 aria-label="Ruang penyimpanan terpakai"

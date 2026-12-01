@@ -272,7 +272,7 @@ const ROLES = [
 
 const steps = (list) => list.map((n, i) => (i ? '<div class="arw"></div>' : "") + node(n)).join("");
 
-function node(n) {
+const node = (n) => {
   if (n.t === "start" || n.t === "end") {
     return `<div class="node pill" style="background:var(--c)">${esc(n.title)}${n.path ? `<br>${P(n.path).trim()}` : ""}<small>${esc(n.sub || "")}</small></div>`;
   }
@@ -294,7 +294,7 @@ function node(n) {
     return `${dia}<div class="fork" style="--n:${n.br.length}">${br}</div>`;
   }
   return "";
-}
+};
 
 document.getElementById("route").innerHTML = ROUTE.map(([b, c, s], i) => `<div class="st" role="listitem" style="background:${c}"><i>${i + 1}</i><b>${esc(b)}</b><span style="color:var(--ink)">${esc(s)}</span></div>`).join("");
 

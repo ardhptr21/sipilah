@@ -80,7 +80,7 @@ export function setup() {
 const pickFrom = (list) => list[Math.floor(Math.random() * list.length)];
 
 export function capture(data) {
-  const deviceId = `${__VU}`.padStart(8, "0") + "-0000-4000-8000-000000000000";
+  const deviceId = `${String(__VU).padStart(8, "0")}-0000-4000-8000-000000000000`;
   const now = new Date().toISOString();
   const body = {
     deviceId,

@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#22c55e"/>
+  <g transform="translate(256 262) scale(0.66) translate(-240 -232)">
+    <path d="M88.1 348.6 A172 54 0 0 1 336.2 329.2" fill="none" stroke="#0b0b0b" stroke-width="36"/><path d="M88.1 348.6 A172 54 0 0 1 336.2 329.2" fill="none" stroke="#facc15" stroke-width="22"/><polygon points="368.0,336.0 321.9,352.8 332.7,301.9" fill="#facc15" stroke="#0b0b0b" stroke-width="6" stroke-linejoin="round"/>
+    <g stroke="#0b0b0b" stroke-width="12" stroke-linejoin="round">
+    <rect x="147.5" y="356" width="185.0" height="30" fill="#fffbeb"/>
+    <rect x="167.5" y="328" width="145.0" height="28" fill="#fffbeb"/>
+    <rect x="187.5" y="266" width="105.0" height="62" fill="#fffbeb"/>
+    <rect x="180.0" y="250" width="120.0" height="18" fill="#fffbeb"/>
+    <polygon points="207.5,250 272.5,250 257.5,116 222.5,116" fill="#fffbeb"/>
+    <polygon points="240,250 272.5,250 257.5,116 240,116" fill="#e9dcb8" stroke="none"/>
+    <polygon points="207.5,250 272.5,250 257.5,116 222.5,116" fill="none"/>
+    
+    <rect x="215.0" y="100" width="50.0" height="18" fill="#fffbeb"/>
+    <path d="M240 30 C270.0 56 277.5 78 261.3 100 L218.8 100 C202.5 78 210.0 56 240 30 Z" fill="#facc15"/>
+  </g>
+    <path d="M385.9 345.4 A172 54 0 0 1 315.4 422.5" fill="none" stroke="#0b0b0b" stroke-width="36"/><path d="M385.9 345.4 A172 54 0 0 1 315.4 422.5" fill="none" stroke="#facc15" stroke-width="22"/><polygon points="283.3,427.5 320.5,395.5 328.3,446.9" fill="#facc15" stroke="#0b0b0b" stroke-width="6" stroke-linejoin="round"/><path d="M246.0 428.0 A172 54 0 0 1 68.4 370.2" fill="none" stroke="#0b0b0b" stroke-width="36"/><path d="M246.0 428.0 A172 54 0 0 1 68.4 370.2" fill="none" stroke="#facc15" stroke-width="22"/><polygon points="75.5,338.5 91.8,384.8 41.1,373.5" fill="#facc15" stroke="#0b0b0b" stroke-width="6" stroke-linejoin="round"/>
+  </g>
+</svg>

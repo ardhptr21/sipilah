@@ -17,13 +17,13 @@ import {
   Scale,
   Settings,
   Sigma,
-  Trash2,
   Truck,
   Users,
 } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useState } from "react";
+import { LogoMark } from "@/components/brand/logo";
 import { SyncStatusPill } from "@/components/sync/sync-status";
 import {
   Sheet,
@@ -103,9 +103,7 @@ function Logo() {
       className="flex items-center gap-2"
       aria-label="SiPilah 3R, ke beranda"
     >
-      <span className="grid size-9 shrink-0 place-items-center rounded-md border-2 border-ink bg-primary">
-        <Trash2 aria-hidden className="size-5" />
-      </span>
+      <LogoMark size={38} />
       <span className="font-heading text-lg font-bold">SiPilah 3R</span>
     </Link>
   );
@@ -249,12 +247,8 @@ function MobileTopBar({
   return (
     <header className="fixed inset-x-0 top-0 z-30 flex h-14 items-center justify-between gap-3 border-b-3 border-ink bg-card px-4 lg:hidden">
       <div className="flex min-w-0 items-center gap-2">
-        <Link
-          href="/app"
-          aria-label="Beranda"
-          className="grid size-8 shrink-0 place-items-center rounded-md border-2 border-ink bg-primary"
-        >
-          <Trash2 aria-hidden className="size-4" />
+        <Link href="/app" aria-label="Beranda" className="shrink-0">
+          <LogoMark size={34} />
         </Link>
         <span className="truncate font-heading text-base font-bold">
           {title}
