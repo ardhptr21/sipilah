@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { ChangePasswordForm } from "@/components/auth/change-password-form";
 import { PageTitle } from "@/components/auth/page-title";
 import { AccountCardSkeleton } from "@/components/skeletons";
+import { DeviceStatusCard } from "@/components/sync/device-status";
 import { ROLE_LABEL } from "@/lib/roles";
 import { requireUser } from "@/server/auth/session";
 
@@ -23,6 +24,9 @@ export default function SettingsPage() {
           </p>
           <ChangePasswordForm />
         </section>
+        <Suspense fallback={<AccountCardSkeleton />}>
+          <DeviceCard />
+        </Suspense>
       </div>
     </>
   );
@@ -53,4 +57,9 @@ async function AccountCard() {
       </dl>
     </section>
   );
+}
+
+async function DeviceCard() {
+  const user = await requireUser("/app/pengaturan");
+  return <DeviceStatusCard userId={user.id} />;
 }

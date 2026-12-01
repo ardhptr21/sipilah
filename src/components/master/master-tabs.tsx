@@ -127,7 +127,9 @@ export function MasterTabs({ panels }: { panels: MasterPanel[] }) {
                   Belum ada data. Tambahkan lewat formulir tambah.
                 </p>
               ) : (
-                <ul className="mt-4 grid gap-2 md:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">{p.list}</ul>
+                <ul className="mt-4 grid gap-2 md:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">
+                  {p.list}
+                </ul>
               )}
             </section>
           </div>

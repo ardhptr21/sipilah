@@ -82,7 +82,8 @@ export function TrendChart({ data }: { data: TrendDatum[] }) {
       <svg
         viewBox={`0 0 ${W} ${H}`}
         className="w-full"
-        role="img"
+        // A group, not role="img": the weekly columns inside are focusable.
+        role="group"
         aria-label="Tren mingguan masuk dan residu ke TPA (kg). Rincian ada di tabel."
         onPointerLeave={() => setActive(null)}
       >

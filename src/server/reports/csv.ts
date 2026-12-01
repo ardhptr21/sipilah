@@ -23,6 +23,7 @@ export const CSV_HEADER = [
   "dicatat_oleh",
   "versi",
   "kemungkinan_ganda",
+  "jam_perangkat_maju",
   "id",
 ] as const;
 
@@ -63,6 +64,7 @@ export async function buildPeriodCsv(
           r.recordedByName,
           r.version,
           r.dupFlag ? "ya" : "",
+          r.clockSkew ? "ya" : "",
           r.id,
         ]
           .map(cell)

@@ -30,7 +30,7 @@ export function ValidationList({ items }: { items: RecordItemData[] }) {
     () =>
       [...items].sort(
         (a, b) =>
-          Number(b.dupFlag) - Number(a.dupFlag) ||
+          Number(b.dupFlag || b.clockSkew) - Number(a.dupFlag || a.clockSkew) ||
           b.occurredAt.localeCompare(a.occurredAt),
       ),
     [items],

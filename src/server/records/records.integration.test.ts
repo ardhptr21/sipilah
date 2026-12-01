@@ -8,6 +8,7 @@ import type { SyncEntity, SyncOp } from "@/lib/sync-protocol";
 import * as schema from "@/server/db/schema";
 import { processPush } from "@/server/sync/push";
 import { decideCorrection, requestCorrection } from "./corrections";
+import { listRecords } from "./list";
 import type { Actor } from "./tables";
 import { changeValidation } from "./validation";
 
@@ -537,5 +538,40 @@ describe("corrections", () => {
         })
       ).message,
     ).toBe("Akses ditolak.");
+  });
+});
+
+describe("clock skew (§7.2)", () => {
+  test("a device clock more than 5 minutes ahead is flagged, not rejected", async () => {
+    const ahead = (min: number) =>
+      new Date(Date.now() + min * 60_000).toISOString();
+    const skewed = await create("intake", {
+      occurredAt: ahead(10),
+      serviceAreaId: areaId,
+      categoryId: organikId,
+      containerId: null,
+      grossDag: 1111,
+      tareDag: 0,
+      method: "ditimbang",
+      note: null,
+    });
+    const fine = await create("intake", {
+      occurredAt: ahead(1),
+      serviceAreaId: areaId,
+      categoryId: organikId,
+      containerId: null,
+      grossDag: 2222,
+      tareDag: 0,
+      method: "ditimbang",
+      note: null,
+    });
+    const rows = await listRecords(db, {
+      facilityIds: [facilityId],
+      types: ["intake"],
+      ids: [skewed, fine],
+    });
+    const flag = (id: string) => rows.find((r) => r.id === id)?.clockSkew;
+    expect(flag(skewed)).toBe(true);
+    expect(flag(fine)).toBe(false);
   });
 });

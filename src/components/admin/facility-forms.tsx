@@ -110,7 +110,7 @@ export function FacilityCard({ facility }: { facility: FacilityRow }) {
   return (
     <article
       data-testid="facility-card"
-      className={`rounded-md border-3 border-ink bg-card p-5 shadow-brutal ${facility.active ? "" : "opacity-70"}`}
+      className={`rounded-md border-3 border-ink p-5 ${facility.active ? "bg-card shadow-brutal" : "border-dashed bg-muted"}`}
     >
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>

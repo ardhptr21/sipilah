@@ -1,6 +1,10 @@
 import { and, desc, eq, gte, inArray, lte, type SQL, sql } from "drizzle-orm";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
-import type { RecordType, ValidationStatus } from "@/lib/records";
+import {
+  isClockSkewed,
+  type RecordType,
+  type ValidationStatus,
+} from "@/lib/records";
 import { formatKg } from "@/lib/weight";
 import * as schema from "@/server/db/schema";
 import type { Db } from "@/server/sync/types";
@@ -20,6 +24,8 @@ export type RecordRow = {
   weightDag: number | null;
   method: string | null;
   dupFlag: boolean;
+  /** Device clock ahead of the server by more than 5 min (§7.2). */
+  clockSkew: boolean;
   validationStatus: ValidationStatus;
   statusReason: string | null;
   version: number;
@@ -264,6 +270,7 @@ function base(
     id: string;
     facilityId: string;
     occurredAt: Date;
+    receivedAt: Date;
     recordedBy: string;
     dupFlag: boolean;
     validationStatus: ValidationStatus;
@@ -280,6 +287,7 @@ function base(
     recordedById: r.recordedBy,
     recordedByName: by,
     dupFlag: r.dupFlag,
+    clockSkew: isClockSkewed(r.occurredAt, r.receivedAt),
     validationStatus: r.validationStatus,
     statusReason: r.statusReason,
     version: r.version,

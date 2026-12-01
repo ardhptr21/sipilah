@@ -117,3 +117,14 @@ export const CORRECTION_STATUS_LABEL: Record<string, string> = {
   ditolak: "Ditolak",
   konflik: "Konflik versi",
 };
+
+/**
+ * Clock skew (PRD §7.2): the device said the event happened more than 5 minutes
+ * after the server received it, so the device clock is ahead. The record is
+ * kept but flagged for the PJ, because its period may be wrong.
+ */
+export const CLOCK_SKEW_MS = 5 * 60 * 1000;
+
+export function isClockSkewed(occurredAt: Date, receivedAt: Date) {
+  return occurredAt.getTime() > receivedAt.getTime() + CLOCK_SKEW_MS;
+}

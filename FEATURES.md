@@ -3,7 +3,7 @@
 Status of every feature in [docs/PRD.md](docs/PRD.md). Tick items as they land; link the PR next to big ones.
 
 **Legend:** `[x]` done · `[ ]` to do · 🟡 = partially done (see notes)
-**Last updated:** 1 Dec 2026 (closures, facilities admin, audit viewer; M03 CSV = dashboard; NFK05 50-record offline e2e; k6 script)
+**Last updated:** 1 Dec 2026 (clock-skew flag, storage status, axe checks, auth e2e, orphan report, toast restyle)
 
 ## Progress at a glance
 
@@ -40,7 +40,7 @@ Status of every feature in [docs/PRD.md](docs/PRD.md). Tick items as they land; 
 - [x] Shared dev server (10.28.78.116) migrated and seeded
 - [x] CI on GitHub Actions: Biome, typecheck (app + SW), `bun test`, build (`.github/workflows/ci.yml`)
 - [x] Playwright config (installed Edge/Chrome, one sign-in per run) + offline intake e2e
-- [ ] E2E for login, role redirects and logout
+- [x] E2E for login, role redirects, `next` return, open-redirect guard and logout (`tests/e2e/auth-flow.spec.ts`)
 - [ ] Production deployment (Vercel + Neon, or single server with Docker) — PRD §11.3, Q4
 - [ ] `docs/ops/rustfs.md`: production RustFS setup, users/policies, restore steps
 
@@ -51,13 +51,13 @@ Status of every feature in [docs/PRD.md](docs/PRD.md). Tick items as they land; 
 - [x] Restyled Button, Card, Input, Badge, Skeleton
 - [x] Page-shaped skeleton loaders for every Suspense fallback (`src/components/skeletons.tsx`)
 - [x] 403 page, landing page
-- [ ] Restyle remaining shadcn components: Select, Dialog, Drawer, Sheet, Tabs, Table, Toast, Dropdown
+- [x] Restyled components in use: Dialog, Sheet (mobile menu), Tabs (horizontal + vertical rail), Toast (ink border, hard shadow, colour by outcome). Select/Drawer/Table/Dropdown are unused (native elements instead)
 - [x] `WeightInput` (decimal keypad, `,`/`.`, kg suffix, big net display)
 - [x] `CategoryPicker` (colour tiles ≥ 64 px), `MethodToggle` — native radios, keyboard accessible
 - [x] `SyncStatusPill` (online/offline, queue count, last sync, needs-review) in the app header
 - [x] Offline fallback page `/~offline`
-- [ ] `MassBalanceCard`, `DataQualityBar`, `StatusTimeline`
-- [ ] Desktop sidebar navigation for PJ/DLH
+- [x] Mass-balance view (`/app/neraca`), data-quality header (Ringkasan), `StatusTimeline` (kendala)
+- [x] Desktop sidebar navigation (all roles)
 - [ ] `/app/gaya` style-guide page (dev only)
 - [ ] PWA icons 192 / 512 / maskable in `public/icons/` (**drawn by the team**)
 
@@ -110,7 +110,7 @@ Status of every feature in [docs/PRD.md](docs/PRD.md). Tick items as they land; 
 - [x] `navigator.storage.persist()` requested on start
 - [x] Device registry + "known pending" heartbeat (`device` table)
 - [x] Attachments store in IndexedDB (Dexie v2 `attachments`); photos count as unsent and block logout
-- [ ] Storage status in Pengaturan
+- [x] Storage status in Pengaturan: quota/usage meter + low-space warning, persistent-storage status and request, unsent/needs-review/photo counts, master-data age, offline readiness, device ID, app version
 - [ ] PWA icons (blocks the Android install check — **drawn by the team**)
 
 ## FK02 — Intake / penerimaan
@@ -119,6 +119,7 @@ Status of every feature in [docs/PRD.md](docs/PRD.md). Tick items as they land; 
 - [x] `/app/catat/terima` form: category tiles, area + container defaults (remembered), live net weight
 - [x] Validation (Zod, shared client/server): no negatives, tare ≤ gross, ≤ 2 decimals, max load
 - [x] Soft duplicate warning on device + server flag `kemungkinan ganda` (same user/category/area/net within 10 min)
+- [x] Clock-skew flag (§7.2): device time > 5 min after server receipt → "Jam perangkat maju" in validation (sorted first) and a CSV column; kept, not rejected
 - [x] Saved locally first, works fully offline (reload offline included)
 - [x] Tests: sync integration tests (PGlite) + Playwright offline e2e
 
@@ -128,14 +129,14 @@ Status of every feature in [docs/PRD.md](docs/PRD.md). Tick items as they land; 
 - [x] `/app/catat/olah`: start batch (process type, input lines per category) and finish (product lines, residue, loss with reason), all offline
 - [x] Open batches pulled to the device and merged with unsent starts; finish guarded server-side (exactly once, not before start, same facility)
 - [x] Live "belum tercatat" (input − outputs − loss) shown, never auto-filled
-- [ ] Cancel a batch (with FK09 cancellation flow)
+- [x] Cancel a batch (FK09): batch stops and its batch loss is cancelled too
 
 ## FK04 — Distribution / penyaluran
 
 - [x] Schema: `distribution` with delivery + proof status
 - [x] `/app/catat/salur` offline form (product tiles, pengepul/bank sampah only, remembered recipient, duplicate warning); partial amounts allowed
 - [x] Recipient confirmation at `/app/konfirmasi` (online): `diterima` + received kg / `ditolak penerima` with reason; never touches stock
-- [ ] Cancel with reason (reversing entry) — with FK09
+- [x] Cancel with reason (FK09); cancelled records are excluded from every total
 - [x] Proof photo (at creation or later from Konfirmasi)
 
 ## FK05 — Residue to TPA
@@ -194,9 +195,9 @@ Status of every feature in [docs/PRD.md](docs/PRD.md). Tick items as they land; 
 - [x] `POST /api/lampiran`: session, facility write permission, not cancelled, ≤ 1 MB (Content-Length first), magic bytes, SHA-256, idempotent on `attachmentId` (409 on different bytes) → RustFS, then `proof_status = lengkap`
 - [x] `GET /api/lampiran/[id]`: any role at the facility, streamed with `private, no-store` + `nosniff`
 - [x] Tests: 11 upload integration tests (incl. other facility, DLH, non-image, oversize, checksum) + e2e (upload with record, upload later, anonymous 401)
-- [ ] Audit row per upload (with FK09 `audit_log`)
-- [ ] Issue photos (`foto_kendala`, FK07)
-- [ ] Weekly orphan-object report (never auto-deletes)
+- [x] Audit row per upload (`unggah_bukti`)
+- [x] Issue photos (`foto_kendala`, FK07)
+- [x] Orphan-object report `scripts/orphan-report.ts` (read-only; exit 1 when something needs a look) — schedule weekly on the server
 - [ ] Production: least-privilege app key, TLS, console not public (PRD §11.4)
 
 ## FK11 — Public pages for warga
@@ -216,7 +217,8 @@ Status of every feature in [docs/PRD.md](docs/PRD.md). Tick items as they land; 
 - [x] NFK05: browser e2e with 50 records offline → reload offline → reconnect → exactly 50 server rows, 0 duplicates (`tests/e2e/offline-50.spec.ts`); session expiring while offline keeps records and syncs after sign-in
 - [ ] NFK05: full 2-hour offline run on a real Android phone
 - [ ] NFK06: nightly `pg_dump` + `rclone copy` off-site; restore drill (RTO ≤ 4 h)
-- [ ] NFK08: axe checks on key pages; gloves + sunlight check
+- [x] NFK08: axe (WCAG 2.1 A/AA) on 25 key pages for every role (`tests/e2e/a11y.spec.ts`)
+- [ ] NFK08: gloves + sunlight check on a real phone (team)
 - [ ] SOP: shift checklist, emergency paper form; 15-minute training deck
 - [ ] Gate evidence pack M01–M07; M08 site approval before real data (PRD §16.5)
 

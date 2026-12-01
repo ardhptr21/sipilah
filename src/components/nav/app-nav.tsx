@@ -98,7 +98,11 @@ export function AppNav({
 
 function Logo() {
   return (
-    <Link href="/app" className="flex items-center gap-2" aria-label="Beranda">
+    <Link
+      href="/app"
+      className="flex items-center gap-2"
+      aria-label="SiPilah 3R, ke beranda"
+    >
       <span className="grid size-9 shrink-0 place-items-center rounded-md border-2 border-ink bg-primary">
         <Trash2 aria-hidden className="size-5" />
       </span>

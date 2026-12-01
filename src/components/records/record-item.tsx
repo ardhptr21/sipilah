@@ -1,5 +1,5 @@
 import { cn } from "cn";
-import { AlertTriangle } from "lucide-react";
+import { AlertTriangle, Clock } from "lucide-react";
 import { formatDateTime } from "@/lib/format";
 import {
   RECORD_LABEL,
@@ -18,6 +18,7 @@ export type RecordItemData = {
   summary: string;
   detail: string;
   dupFlag: boolean;
+  clockSkew: boolean;
   validationStatus: ValidationStatus;
   statusReason: string | null;
   version: number;
@@ -63,6 +64,15 @@ export function RecordText({ item }: { item: RecordItemData }) {
       {item.dupFlag && (
         <p className="mt-1 inline-flex items-center gap-1 border-2 border-ink bg-secondary px-1.5 text-xs font-bold">
           <AlertTriangle aria-hidden className="size-3.5" /> Kemungkinan ganda
+        </p>
+      )}
+      {item.clockSkew && (
+        <p
+          data-testid="clock-skew"
+          className="mt-1 inline-flex items-center gap-1 border-2 border-ink bg-secondary px-1.5 text-xs font-bold"
+          title="Waktu catatan lebih dari 5 menit setelah server menerimanya. Periksa jam di perangkat petugas."
+        >
+          <Clock aria-hidden className="size-3.5" /> Jam perangkat maju
         </p>
       )}
       {item.statusReason && (
