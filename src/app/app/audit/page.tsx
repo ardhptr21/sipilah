@@ -8,6 +8,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
+  NativeSelect,
+  NativeSelectOption,
+} from "@/components/ui/native-select";
+import {
   AUDIT_ENTITY_LABEL,
   auditActionLabel,
   auditEntityLabel,
@@ -22,8 +26,6 @@ import { requireViewer } from "@/server/viewer";
 export const metadata: Metadata = { title: "Jejak audit" };
 
 const DAY_MS = 86_400_000;
-const selectClass =
-  "h-11 w-full rounded-md border-2 border-ink bg-white px-3 text-sm outline-none focus-visible:shadow-brutal-sm";
 
 export default function AuditPage({ searchParams }: PageProps<"/app/audit">) {
   return (
@@ -98,38 +100,38 @@ async function Audit({
             <Label htmlFor="audit-tps" className="text-xs">
               TPS 3R
             </Label>
-            <select
+            <NativeSelect
               id="audit-tps"
               name="tps"
               defaultValue={facilityId ?? ""}
-              className={selectClass}
+              size="sm"
             >
-              <option value="">Semua</option>
+              <NativeSelectOption value="">Semua</NativeSelectOption>
               {facilities.map((f) => (
-                <option key={f.id} value={f.id}>
+                <NativeSelectOption key={f.id} value={f.id}>
                   {f.name}
-                </option>
+                </NativeSelectOption>
               ))}
-            </select>
+            </NativeSelect>
           </div>
         )}
         <div className="flex flex-col gap-1">
           <Label htmlFor="audit-jenis" className="text-xs">
             Jenis data
           </Label>
-          <select
+          <NativeSelect
             id="audit-jenis"
             name="jenis"
             defaultValue={entityType ?? ""}
-            className={selectClass}
+            size="sm"
           >
-            <option value="">Semua</option>
+            <NativeSelectOption value="">Semua</NativeSelectOption>
             {Object.entries(AUDIT_ENTITY_LABEL).map(([key, label]) => (
-              <option key={key} value={key}>
+              <NativeSelectOption key={key} value={key}>
                 {label}
-              </option>
+              </NativeSelectOption>
             ))}
-          </select>
+          </NativeSelect>
         </div>
         <div className="flex flex-col gap-1">
           <Label htmlFor="audit-id" className="text-xs">
@@ -211,7 +213,7 @@ async function Audit({
                   </time>
                 </div>
                 <p className="mt-1 text-sm">
-                  oleh <strong>{r.actorName}</strong>
+                  oleh <strong>{r.actorName ?? "(akun dihapus)"}</strong>
                   {r.facilityName && facilities.length > 1
                     ? ` · ${r.facilityName}`
                     : ""}

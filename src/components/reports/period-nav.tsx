@@ -2,6 +2,7 @@ import { cn } from "cn";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import Link from "next/link";
 import { type Period, shiftPeriod } from "@/lib/period";
+import { FacilitySwitcher } from "./facility-switcher";
 
 /**
  * Period switcher for reports (server-rendered links, works without JS):
@@ -18,9 +19,9 @@ export function PeriodNav({
   facilities: { id: string; name: string }[];
   facilityId: string;
 }) {
-  const href = (p: Period, f = facilityId) => {
+  const href = (p: Period) => {
     const q = new URLSearchParams({ periode: p.kind, tanggal: p.key });
-    if (facilities.length > 1) q.set("tps", f);
+    if (facilities.length > 1) q.set("tps", facilityId);
     return `${path}?${q}`;
   };
   const prev = shiftPeriod(period, -1);
@@ -35,23 +36,13 @@ export function PeriodNav({
   return (
     <div className="flex flex-col gap-3">
       {facilities.length > 1 && (
-        <nav aria-label="TPS 3R" className="flex flex-wrap gap-2">
-          {facilities.map((f) => (
-            <Link
-              key={f.id}
-              href={href(period, f.id)}
-              aria-current={f.id === facilityId ? "page" : undefined}
-              className={cn(
-                "rounded-md border-2 border-ink px-3 py-1.5 text-sm font-bold",
-                f.id === facilityId
-                  ? "bg-secondary shadow-brutal-sm"
-                  : "bg-white hover:bg-muted",
-              )}
-            >
-              {f.name}
-            </Link>
-          ))}
-        </nav>
+        <FacilitySwitcher
+          key={facilityId}
+          path={path}
+          facilities={facilities}
+          facilityId={facilityId}
+          params={{ periode: period.kind, tanggal: period.key }}
+        />
       )}
       <div className="flex flex-wrap items-center gap-3">
         <div className="inline-flex overflow-hidden rounded-md border-2 border-ink">

@@ -8,6 +8,7 @@ import { writeAudit } from "@/server/audit";
 import { requireAdmin } from "@/server/auth/session";
 import { db } from "@/server/db";
 import { facility } from "@/server/db/schema";
+import { deleteAudited } from "@/server/deletion";
 
 // Facilities (PRD FK12): admin only. Never deleted, only deactivated: records,
 // memberships and audit rows keep pointing at them.
@@ -139,4 +140,36 @@ export async function setFacilityActiveAction(
   });
   if (updated.length === 0) return fail("TPS 3R tidak ditemukan.");
   return done(active ? "TPS 3R diaktifkan." : "TPS 3R dinonaktifkan.");
+}
+
+const deleteSchema = z.object({ id: z.uuid() });
+
+/**
+ * Delete a facility for good. Only while it has no members, records or master
+ * data of its own; otherwise deactivate it.
+ */
+export async function deleteFacilityAction(
+  _prev: FacilityActionState,
+  formData: FormData,
+): Promise<FacilityActionState> {
+  const admin = await requireAdmin();
+  const parsed = deleteSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return fail("Data tidak valid.");
+  const { id } = parsed.data;
+  const result = await deleteAudited(db, {
+    entityType: "facility",
+    entityId: id,
+    actorUserId: admin.id,
+    facilityId: id,
+    remove: async (tx) =>
+      (await tx.delete(facility).where(eq(facility.id, id)).returning())[0],
+  });
+  if (!result.ok) {
+    return fail(
+      result.reason === "in_use"
+        ? "Tidak bisa dihapus: TPS 3R ini masih punya anggota, catatan, atau data master. Nonaktifkan saja."
+        : "TPS 3R tidak ditemukan.",
+    );
+  }
+  return done("TPS 3R dihapus.");
 }

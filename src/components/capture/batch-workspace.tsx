@@ -10,6 +10,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
+  NativeSelect,
+  NativeSelectOption,
+} from "@/components/ui/native-select";
+import {
   type BatchFinishPayload,
   type BatchStartPayload,
   batchFinishPayloadSchema,
@@ -31,7 +35,6 @@ import {
   NoteField,
   OptionTiles,
   SaveButton,
-  selectClass,
 } from "./form-parts";
 import { MethodToggle } from "./pickers";
 import { MasterMissing, useMasterData } from "./use-master-data";
@@ -259,20 +262,20 @@ function LineEditor({
       <legend className="mb-2 text-base font-medium">{legend}</legend>
       {lines.map((line, index) => (
         <div key={line.key} className="flex items-center gap-2">
-          <select
+          <NativeSelect
             aria-label={`${legend} ${index + 1}`}
             data-testid={`${idPrefix}-select`}
-            className={cn(selectClass, "min-w-0 flex-1")}
+            className="min-w-0 flex-1"
             value={line.refId}
             onChange={(e) => update(line.key, { refId: e.target.value })}
           >
-            <option value="">{placeholder}</option>
+            <NativeSelectOption value="">{placeholder}</NativeSelectOption>
             {options.map((o) => (
-              <option key={o.id} value={o.id}>
+              <NativeSelectOption key={o.id} value={o.id}>
                 {o.name}
-              </option>
+              </NativeSelectOption>
             ))}
-          </select>
+          </NativeSelect>
           <KgInput
             id={`${idPrefix}-kg-${index}`}
             label={`Berat ${legend.toLowerCase()} ${index + 1}`}

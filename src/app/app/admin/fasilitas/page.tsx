@@ -18,7 +18,7 @@ export default function FacilitiesPage() {
     <>
       <PageTitle
         title="Kelola TPS 3R"
-        description="Tambah dan ubah data TPS 3R. TPS 3R tidak dihapus, hanya dinonaktifkan, agar catatan lamanya tetap utuh."
+        description="Tambah dan ubah data TPS 3R. TPS 3R yang masih kosong bisa dihapus; yang sudah punya anggota atau catatan dinonaktifkan agar riwayatnya tetap utuh."
       />
       <Suspense fallback={<UsersPageSkeleton />}>
         <Facilities />

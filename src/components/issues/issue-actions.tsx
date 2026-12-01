@@ -9,6 +9,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
+  NativeSelect,
+  NativeSelectOption,
+} from "@/components/ui/native-select";
+import {
   ISSUE_STATUS_LABEL,
   type IssueStatus,
   NEXT_STATUS,
@@ -95,19 +99,18 @@ export function IssueActions({
       {next === "diverifikasi" && (
         <div className="flex flex-col gap-1">
           <Label htmlFor="issue-pic">PIC tindak lanjut</Label>
-          <select
+          <NativeSelect
             id="issue-pic"
             value={pic}
             onChange={(e) => setPic(e.target.value)}
-            className={`h-12 ${fieldClass}`}
           >
-            <option value="">— pilih —</option>
+            <NativeSelectOption value="">— pilih —</NativeSelectOption>
             {members.map((m) => (
-              <option key={m.id} value={m.id}>
+              <NativeSelectOption key={m.id} value={m.id}>
                 {m.name}
-              </option>
+              </NativeSelectOption>
             ))}
-          </select>
+          </NativeSelect>
         </div>
       )}
       {next === "selesai" && (

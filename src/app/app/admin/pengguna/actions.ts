@@ -10,6 +10,7 @@ import { placeholderEmail, USERNAME_PATTERN } from "@/server/auth/config";
 import { requireAdmin } from "@/server/auth/session";
 import { db } from "@/server/db";
 import { facility, membership, user } from "@/server/db/schema";
+import { deleteAudited } from "@/server/deletion";
 
 // Every action re-checks admin rights itself (never trust that the page did).
 // Better Auth's admin endpoints also verify the caller's session via headers.
@@ -219,4 +220,44 @@ export async function setAdminAction(
     return fail("Gagal mengubah peran admin.");
   }
   return done(isAdmin === "true" ? "Dijadikan admin." : "Hak admin dicabut.");
+}
+
+/**
+ * Delete an account for good (sessions, logins and memberships go with it).
+ * Only for accounts that never recorded, validated or uploaded anything;
+ * otherwise deactivate them so their name stays on their records.
+ */
+export async function deleteUserAction(
+  _prev: ActionState,
+  formData: FormData,
+): Promise<ActionState> {
+  const admin = await requireAdmin();
+  const parsed = userIdSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return fail("Data tidak valid.");
+  const { userId } = parsed.data;
+  if (userId === admin.id)
+    return fail("Anda tidak bisa menghapus akun sendiri.");
+  const result = await deleteAudited(db, {
+    entityType: "user",
+    entityId: userId,
+    actorUserId: admin.id,
+    facilityId: null,
+    remove: async (tx) =>
+      (
+        await tx.delete(user).where(eq(user.id, userId)).returning({
+          id: user.id,
+          name: user.name,
+          username: user.username,
+          role: user.role,
+        })
+      )[0],
+  });
+  if (!result.ok) {
+    return fail(
+      result.reason === "in_use"
+        ? "Tidak bisa dihapus: akun ini sudah punya catatan atau tindakan tercatat. Nonaktifkan saja."
+        : "Akun tidak ditemukan.",
+    );
+  }
+  return done("Akun dihapus.");
 }

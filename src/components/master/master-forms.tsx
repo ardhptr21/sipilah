@@ -12,18 +12,21 @@ import {
   addProcessTypeAction,
   addProductTypeAction,
   addScheduleAction,
+  deleteMasterAction,
   type MasterActionState,
   type MasterKind,
   toggleActiveAction,
 } from "@/app/app/master/actions";
+import { DeleteButton } from "@/components/delete-button";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  NativeSelect,
+  NativeSelectOption,
+} from "@/components/ui/native-select";
 import { PARTNER_TYPE_LABEL, PARTNER_TYPES } from "@/lib/partners";
 import { WEEKDAY_LABEL } from "@/lib/schedule";
-
-const selectClass =
-  "h-12 w-full rounded-md border-2 border-ink bg-white px-3 text-base outline-none focus-visible:shadow-brutal-sm";
 
 function useToast(state: MasterActionState, onSuccess?: () => void) {
   useEffect(() => {
@@ -88,23 +91,35 @@ export function AddCategoryForm() {
       </div>
       <div className="grid grid-cols-2 gap-3">
         <Field id="cat-group" label="Kelompok">
-          <select id="cat-group" name="group" className={selectClass}>
-            <option value="organik">Organik</option>
-            <option value="anorganik">Anorganik</option>
-            <option value="residu">Residu</option>
-            <option value="b3">B3</option>
-          </select>
+          <NativeSelect id="cat-group" name="group">
+            <NativeSelectOption value="organik">Organik</NativeSelectOption>
+            <NativeSelectOption value="anorganik">Anorganik</NativeSelectOption>
+            <NativeSelectOption value="residu">Residu</NativeSelectOption>
+            <NativeSelectOption value="b3">B3</NativeSelectOption>
+          </NativeSelect>
         </Field>
         <Field id="cat-color" label="Warna">
-          <select id="cat-color" name="colorToken" className={selectClass}>
-            <option value="cat-organik">Hijau (organik)</option>
-            <option value="cat-plastik">Biru (plastik)</option>
-            <option value="cat-kertas">Kuning (kertas)</option>
-            <option value="cat-logam">Abu (logam)</option>
-            <option value="cat-kaca">Toska (kaca)</option>
-            <option value="cat-residu">Merah (residu)</option>
-            <option value="cat-b3">Oranye (B3)</option>
-          </select>
+          <NativeSelect id="cat-color" name="colorToken">
+            <NativeSelectOption value="cat-organik">
+              Hijau (organik)
+            </NativeSelectOption>
+            <NativeSelectOption value="cat-plastik">
+              Biru (plastik)
+            </NativeSelectOption>
+            <NativeSelectOption value="cat-kertas">
+              Kuning (kertas)
+            </NativeSelectOption>
+            <NativeSelectOption value="cat-logam">
+              Abu (logam)
+            </NativeSelectOption>
+            <NativeSelectOption value="cat-kaca">
+              Toska (kaca)
+            </NativeSelectOption>
+            <NativeSelectOption value="cat-residu">
+              Merah (residu)
+            </NativeSelectOption>
+            <NativeSelectOption value="cat-b3">Oranye (B3)</NativeSelectOption>
+          </NativeSelect>
         </Field>
       </div>
       <AddButton pending={pending} />
@@ -144,18 +159,17 @@ export function AddAreaForm({
   return (
     <form ref={ref} action={formAction} className="mt-4 grid gap-3">
       <Field id="area-facility" label="TPS 3R">
-        <select
+        <NativeSelect
           id="area-facility"
           name="facilityId"
-          className={selectClass}
           defaultValue={facilities[0]?.id}
         >
           {facilities.map((f) => (
-            <option key={f.id} value={f.id}>
+            <NativeSelectOption key={f.id} value={f.id}>
               {f.name}
-            </option>
+            </NativeSelectOption>
           ))}
-        </select>
+        </NativeSelect>
       </Field>
       <Field id="area-name" label="Nama wilayah (RT/RW, kelurahan)">
         <Input id="area-name" name="name" required placeholder="RW 06" />
@@ -197,18 +211,17 @@ export function AddPartnerForm({
     <form ref={ref} action={formAction} className="mt-4 grid gap-3">
       {facilities.length > 1 && (
         <Field id="partner-facility" label="TPS 3R">
-          <select
+          <NativeSelect
             id="partner-facility"
             name="facilityId"
-            className={selectClass}
             defaultValue={facilities[0]?.id}
           >
             {facilities.map((f) => (
-              <option key={f.id} value={f.id}>
+              <NativeSelectOption key={f.id} value={f.id}>
                 {f.name}
-              </option>
+              </NativeSelectOption>
             ))}
-          </select>
+          </NativeSelect>
         </Field>
       )}
       {facilities.length === 1 && (
@@ -224,13 +237,13 @@ export function AddPartnerForm({
       </Field>
       <div className="grid grid-cols-2 gap-3">
         <Field id="partner-type" label="Jenis">
-          <select id="partner-type" name="type" className={selectClass}>
+          <NativeSelect id="partner-type" name="type">
             {PARTNER_TYPES.map((t) => (
-              <option key={t} value={t}>
+              <NativeSelectOption key={t} value={t}>
                 {PARTNER_TYPE_LABEL[t]}
-              </option>
+              </NativeSelectOption>
             ))}
-          </select>
+          </NativeSelect>
         </Field>
         <Field id="partner-contact" label="Kontak (opsional)">
           <Input id="partner-contact" name="contact" placeholder="08…" />
@@ -252,22 +265,22 @@ export function AddScheduleForm({
   return (
     <form ref={ref} action={formAction} className="mt-4 grid gap-3">
       <Field id="sch-area" label="Wilayah">
-        <select id="sch-area" name="serviceAreaId" className={selectClass}>
+        <NativeSelect id="sch-area" name="serviceAreaId">
           {areas.map((a) => (
-            <option key={a.id} value={a.id}>
+            <NativeSelectOption key={a.id} value={a.id}>
               {multi ? `${a.facilityName} · ${a.name}` : a.name}
-            </option>
+            </NativeSelectOption>
           ))}
-        </select>
+        </NativeSelect>
       </Field>
       <Field id="sch-day" label="Hari">
-        <select id="sch-day" name="weekday" className={selectClass}>
+        <NativeSelect id="sch-day" name="weekday">
           {Object.entries(WEEKDAY_LABEL).map(([value, label]) => (
-            <option key={value} value={value}>
+            <NativeSelectOption key={value} value={value}>
               {label}
-            </option>
+            </NativeSelectOption>
           ))}
-        </select>
+        </NativeSelect>
       </Field>
       <div className="grid grid-cols-2 gap-3">
         <Field id="sch-start" label="Mulai">
@@ -308,18 +321,17 @@ export function AddClosureForm({
     <form ref={ref} action={formAction} className="mt-4 grid gap-3">
       {facilities.length > 1 ? (
         <Field id="closure-facility" label="TPS 3R">
-          <select
+          <NativeSelect
             id="closure-facility"
             name="facilityId"
-            className={selectClass}
             defaultValue={facilities[0]?.id}
           >
             {facilities.map((f) => (
-              <option key={f.id} value={f.id}>
+              <NativeSelectOption key={f.id} value={f.id}>
                 {f.name}
-              </option>
+              </NativeSelectOption>
             ))}
-          </select>
+          </NativeSelect>
         </Field>
       ) : (
         <input type="hidden" name="facilityId" value={facilities[0]?.id} />
@@ -391,6 +403,11 @@ export function MasterItem({
           <Power aria-hidden />
         </Button>
       </form>
+      <DeleteButton
+        action={deleteMasterAction}
+        fields={{ kind, id }}
+        itemName={title}
+      />
     </li>
   );
 }

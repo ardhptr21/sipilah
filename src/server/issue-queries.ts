@@ -15,7 +15,7 @@ export async function requireIssueViewer(next: string) {
     .from(schema.facility)
     .where(
       user.isAdmin
-        ? undefined
+        ? eq(schema.facility.active, true)
         : inArray(
             schema.facility.id,
             user.memberships.length

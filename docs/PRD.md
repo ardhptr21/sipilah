@@ -445,7 +445,7 @@ The pages are public, readable on low-end phones and shareable as links (Open Gr
   - the service schedule,
   - facility closures.
 - **Admin** maintains users (username plus password; email optional), facility memberships with roles, and facilities.
-- Master data is **soft-deactivated**, never deleted, so historical records keep their references.
+- Master data, facilities and accounts can be **deactivated** at any time. They can be **deleted** only while nothing references them (enforced by `ON DELETE RESTRICT`), so historical records always keep their references; every delete is audited with the deleted values.
 - Reference data is cached on devices for offline forms and refreshed on every sync pull.
 
 ## 9. Key user flows

@@ -12,6 +12,10 @@ import {
 } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
+import {
+  NativeSelect,
+  NativeSelectOption,
+} from "@/components/ui/native-select";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 const ICONS = {
@@ -71,18 +75,18 @@ export function MasterTabs({ panels }: { panels: MasterPanel[] }) {
         <label htmlFor="master-tab" className="text-xs font-bold">
           Jenis data
         </label>
-        <select
+        <NativeSelect
           id="master-tab"
           value={tab}
           onChange={(e) => change(e.target.value)}
-          className="h-12 w-full rounded-md border-3 border-ink bg-secondary px-3 font-heading text-base font-bold shadow-brutal-sm outline-none"
+          selectClassName="border-3 bg-secondary font-heading font-bold shadow-brutal-sm hover:bg-secondary"
         >
           {panels.map((p) => (
-            <option key={p.key} value={p.key}>
+            <NativeSelectOption key={p.key} value={p.key}>
               {p.label} ({p.active} aktif)
-            </option>
+            </NativeSelectOption>
           ))}
-        </select>
+        </NativeSelect>
       </div>
       {/* Sticky below the fixed mobile header (h-14); at lg there is no top bar. */}
       <TabsList

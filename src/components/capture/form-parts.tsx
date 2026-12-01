@@ -4,15 +4,16 @@ import { cn } from "cn";
 import { AlertTriangle, Check, Save } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
+import {
+  NativeSelect,
+  NativeSelectOption,
+} from "@/components/ui/native-select";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { SyncEntity } from "@/lib/sync-protocol";
 import { localDb, type OutboxItem } from "@/offline/db";
 
 // Building blocks shared by the offline capture forms (PRD §15.7): big targets,
 // native inputs, one visible error per field.
-
-export const selectClass =
-  "h-12 w-full rounded-md border-2 border-ink bg-white px-3 text-base outline-none focus-visible:shadow-brutal-sm";
 
 export function FormCard({
   formRef,
@@ -60,18 +61,17 @@ export function FacilitySelect({
       <Label htmlFor="facility" className="text-base">
         TPS 3R
       </Label>
-      <select
+      <NativeSelect
         id="facility"
-        className={selectClass}
         value={value}
         onChange={(e) => onChange(e.target.value)}
       >
         {facilities.map((f) => (
-          <option key={f.id} value={f.id}>
+          <NativeSelectOption key={f.id} value={f.id}>
             {f.name}
-          </option>
+          </NativeSelectOption>
         ))}
-      </select>
+      </NativeSelect>
     </div>
   );
 }

@@ -19,6 +19,11 @@ import {
   serviceSchedule,
   wasteCategory,
 } from "@/server/db/schema";
+import {
+  type DeleteResult,
+  deleteAudited,
+  IN_USE_MESSAGE,
+} from "@/server/deletion";
 
 // Master data (PRD FK12). Soft-deactivate only, never delete: offline devices and
 // past records still reference these rows.
@@ -364,4 +369,70 @@ export async function addClosureAction(
   });
   updateTag("hasil");
   return done(`Hari tutup ${parsed.data.date} dicatat.`);
+}
+
+const deleteSchema = z.object({ kind: z.enum(MASTER_KINDS), id: z.uuid() });
+
+/**
+ * Delete a master-data item for good (FK12). Refused while any record or other
+ * data still uses it; then the PJ deactivates it instead.
+ */
+export async function deleteMasterAction(
+  _prev: MasterActionState,
+  formData: FormData,
+): Promise<MasterActionState> {
+  const user = await requireUser(PATH);
+  const parsed = deleteSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return fail("Data tidak valid.");
+  const { kind, id } = parsed.data;
+
+  let result: DeleteResult;
+  if (
+    kind === "area" ||
+    kind === "partner" ||
+    kind === "schedule" ||
+    kind === "closure"
+  ) {
+    const table = FACILITY_TABLES[kind];
+    const [row] = await db
+      .select({ facilityId: table.facilityId })
+      .from(table)
+      .where(eq(table.id, id))
+      .limit(1);
+    if (
+      !row ||
+      (!user.isAdmin &&
+        !hasFacilityRole(user, ["penanggung_jawab"], row.facilityId))
+    ) {
+      return fail("Akses ditolak.");
+    }
+    result = await deleteAudited(db, {
+      entityType: `master_${kind}`,
+      entityId: id,
+      actorUserId: user.id,
+      remove: async (tx) =>
+        (await tx.delete(table).where(eq(table.id, id)).returning())[0],
+    });
+  } else {
+    if (!user.isAdmin && !hasFacilityRole(user, ["penanggung_jawab"])) {
+      return fail("Akses ditolak.");
+    }
+    const table = GLOBAL_TABLES[kind];
+    result = await deleteAudited(db, {
+      entityType: `master_${kind}`,
+      entityId: id,
+      actorUserId: user.id,
+      facilityId: null,
+      remove: async (tx) =>
+        (await tx.delete(table).where(eq(table.id, id)).returning())[0],
+    });
+  }
+  if (!result.ok) {
+    return fail(
+      result.reason === "in_use" ? IN_USE_MESSAGE : "Data tidak ditemukan.",
+    );
+  }
+  if (kind === "schedule") updateTag("jadwal");
+  if (kind === "closure") updateTag("hasil");
+  return done("Dihapus.");
 }

@@ -7,6 +7,7 @@ export const AUDIT_ENTITY_LABEL: Record<string, string> = {
   ...RECORD_LABEL,
   issue: "Kendala",
   facility: "TPS 3R",
+  user: "Akun",
   master_category: "Kategori",
   master_container: "Wadah",
   master_area: "Wilayah",
@@ -37,6 +38,7 @@ export const AUDIT_ACTION_LABEL: Record<string, string> = {
   status_selesai: "Kendala selesai",
   aktifkan: "Diaktifkan",
   nonaktifkan: "Dinonaktifkan",
+  hapus: "Dihapus permanen",
 };
 
 export const auditEntityLabel = (t: string) => AUDIT_ENTITY_LABEL[t] ?? t;

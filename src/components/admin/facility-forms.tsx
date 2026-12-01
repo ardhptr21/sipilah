@@ -4,9 +4,11 @@ import { Pencil, Plus, Power } from "lucide-react";
 import { useActionState, useCallback, useRef } from "react";
 import {
   createFacilityAction,
+  deleteFacilityAction,
   setFacilityActiveAction,
   updateFacilityAction,
 } from "@/app/app/admin/fasilitas/actions";
+import { DeleteButton } from "@/components/delete-button";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -142,28 +144,36 @@ export function FacilityCard({ facility }: { facility: FacilityRow }) {
         </form>
       </details>
 
-      <form action={toggle} className="mt-4 flex flex-wrap items-center gap-3">
-        <input type="hidden" name="id" value={facility.id} />
-        <input
-          type="hidden"
-          name="active"
-          value={facility.active ? "false" : "true"}
+      <div className="mt-4 flex flex-wrap items-center gap-3">
+        <form action={toggle} className="flex flex-wrap items-center gap-3">
+          <input type="hidden" name="id" value={facility.id} />
+          <input
+            type="hidden"
+            name="active"
+            value={facility.active ? "false" : "true"}
+          />
+          <Button
+            type="submit"
+            variant={facility.active ? "outline" : "secondary"}
+            size="sm"
+            disabled={toggling}
+          >
+            <Power aria-hidden /> {facility.active ? "Nonaktifkan" : "Aktifkan"}
+          </Button>
+          {facility.active && facility.members > 0 && (
+            <span className="text-xs text-muted-foreground">
+              Menonaktifkan menutup akses {facility.members} anggota ke TPS 3R
+              ini. Catatan lama tetap tersimpan.
+            </span>
+          )}
+        </form>
+        <DeleteButton
+          action={deleteFacilityAction}
+          fields={{ id: facility.id }}
+          itemName={facility.name}
+          label="Hapus"
         />
-        <Button
-          type="submit"
-          variant={facility.active ? "outline" : "secondary"}
-          size="sm"
-          disabled={toggling}
-        >
-          <Power aria-hidden /> {facility.active ? "Nonaktifkan" : "Aktifkan"}
-        </Button>
-        {facility.active && facility.members > 0 && (
-          <span className="text-xs text-muted-foreground">
-            Menonaktifkan menutup akses {facility.members} anggota ke TPS 3R
-            ini. Catatan lama tetap tersimpan.
-          </span>
-        )}
-      </form>
+      </div>
     </article>
   );
 }

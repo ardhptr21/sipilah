@@ -85,6 +85,7 @@ Status of every feature in [docs/PRD.md](docs/PRD.md). Tick items as they land; 
 - [x] `/app/admin/pengguna`: create account, set/remove role per facility, deactivate/activate, reset password, grant/revoke admin
 - [x] Self-protection: admins can't deactivate or demote themselves
 - [x] Seed: pilot facility `TPS3R-PILOT`, admin, demo accounts (fixed dev passwords, random in production)
+- [x] Delete next to every deactivate (master items, facilities, accounts): confirmation dialog; refused while anything references the item (FK RESTRICT → "nonaktifkan saja"); "hapus" audit row keeps the deleted values; audit has no FKs so history outlives deleted facilities/accounts (migration 0010)
 - [x] `/app/admin/fasilitas`: create/edit/deactivate facilities (audited; deactivating warns about members losing access)
 - [x] `/app/master` (PJ/admin): waste categories, containers with tare presets, service areas per facility
 - [x] Seeded defaults: 7 categories, 5 containers, RW 01–05 for the pilot

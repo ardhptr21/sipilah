@@ -52,10 +52,17 @@ test("PJ declares a closure; operating days drop; the audit shows it", async ({
   await row.getByText(/isian/).click();
   await expect(row).toContainText(reason);
 
-  // Clean up: switch the closure off again (audited too).
+  // Clean up: delete the closure (nothing uses it), with confirmation.
   await page.goto("/app/master?tab=libur");
-  await page.getByRole("button", { name: `Nonaktifkan ${label}` }).click();
-  await expect(page.getByText("Dinonaktifkan.")).toBeVisible();
+  await page.getByRole("button", { name: `Hapus ${label}` }).click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Hapus", exact: true })
+    .click();
+  await expect(page.getByText("Dihapus.")).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: `Hapus ${label}` }),
+  ).toHaveCount(0);
   await page.goto("/app/ringkasan");
   await expect(page.getByText(/hari kalender/)).toContainText(
     "tanpa hari tutup",
@@ -63,7 +70,7 @@ test("PJ declares a closure; operating days drop; the audit shows it", async ({
   await page.context().close();
 });
 
-test("admin adds, edits and deactivates a facility; others are refused", async ({
+test("admin adds, edits, deactivates and deletes a facility; others are refused", async ({
   browser,
 }) => {
   const code = `E2E-${Date.now().toString(36).toUpperCase()}`;
@@ -85,11 +92,34 @@ test("admin adds, edits and deactivates a facility; others are refused", async (
   await expect(page.getByText("TPS 3R dinonaktifkan.")).toBeVisible();
   await expect(card.getByRole("button", { name: "Aktifkan" })).toBeVisible();
 
+  // An unused facility can be deleted for good; nothing is left behind.
+  await card.getByRole("button", { name: "Hapus" }).click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Hapus", exact: true })
+    .click();
+  await expect(page.getByText("TPS 3R dihapus.")).toBeVisible();
+  await expect(card).toHaveCount(0);
+
+  // The pilot facility has members and records: deleting it is refused.
+  const pilot = page
+    .getByTestId("facility-card")
+    .filter({ hasText: "TPS3R-PILOT" });
+  await pilot.getByRole("button", { name: "Hapus" }).click();
+  await page
+    .getByRole("dialog")
+    .getByRole("button", { name: "Hapus", exact: true })
+    .click();
+  await expect(page.getByText(/Tidak bisa dihapus/)).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(pilot).toHaveCount(1);
+
   await page.goto("/app/audit?jenis=facility");
   const rows = page.getByTestId("audit-row");
-  await expect(rows.nth(0)).toContainText("Dinonaktifkan");
-  await expect(rows.nth(1)).toContainText("Diubah");
-  await expect(rows.nth(2)).toContainText("Dibuat");
+  await expect(rows.nth(0)).toContainText("Dihapus permanen");
+  await expect(rows.nth(1)).toContainText("Dinonaktifkan");
+  await expect(rows.nth(2)).toContainText("Diubah");
+  await expect(rows.nth(3)).toContainText("Dibuat");
   await page.context().close();
 
   for (const who of ["pj", "petugas"] as const) {

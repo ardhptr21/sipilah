@@ -50,7 +50,7 @@ export default function MasterPage() {
     <>
       <PageTitle
         title="Data master"
-        description="Daftar pilihan yang dipakai formulir pencatatan: kategori, wadah, wilayah, produk, proses, mitra, jadwal layanan, dan hari tutup. Data tidak dihapus, hanya dinonaktifkan."
+        description="Daftar pilihan yang dipakai formulir pencatatan: kategori, wadah, wilayah, produk, proses, mitra, jadwal layanan, dan hari tutup. Data yang belum dipakai bisa dihapus; yang sudah dipakai catatan cukup dinonaktifkan agar riwayat tetap utuh."
       />
       <Suspense fallback={<MasterPageSkeleton />}>
         <Master />

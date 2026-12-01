@@ -16,6 +16,10 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  NativeSelect,
+  NativeSelectOption,
+} from "@/components/ui/native-select";
 import type { MeasureMethod } from "@/lib/intake";
 import { CORRECTION_SCHEMAS, type CorrectableType } from "@/lib/records";
 import { formatKg, parseKg } from "@/lib/weight";
@@ -142,18 +146,17 @@ export function CorrectionDialog({
                 </div>
                 <div className="flex flex-col gap-1">
                   <Label htmlFor="fix-category">Kategori</Label>
-                  <select
+                  <NativeSelect
                     id="fix-category"
                     value={categoryId}
                     onChange={(e) => setCategoryId(e.target.value)}
-                    className="h-12 rounded-md border-2 border-ink bg-white px-3"
                   >
                     {categories.map((c) => (
-                      <option key={c.id} value={c.id}>
+                      <NativeSelectOption key={c.id} value={c.id}>
                         {c.name}
-                      </option>
+                      </NativeSelectOption>
                     ))}
-                  </select>
+                  </NativeSelect>
                 </div>
               </>
             ) : (

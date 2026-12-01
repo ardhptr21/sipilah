@@ -3,16 +3,22 @@
 import { KeyRound, Power, Save, Shield } from "lucide-react";
 import { useActionState, useCallback, useRef } from "react";
 import {
+  deleteUserAction,
   resetPasswordAction,
   setActiveAction,
   setAdminAction,
   setMembershipAction,
 } from "@/app/app/admin/pengguna/actions";
+import { DeleteButton } from "@/components/delete-button";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  NativeSelect,
+  NativeSelectOption,
+} from "@/components/ui/native-select";
 import { FACILITY_ROLES, type FacilityRole, ROLE_LABEL } from "@/lib/roles";
-import { selectClass, useActionToast } from "./use-action-toast";
+import { useActionToast } from "./use-action-toast";
 
 type Facility = { id: string; code: string; name: string };
 
@@ -75,6 +81,14 @@ export function UserCard({
         <ResetPasswordForm userId={user.id} />
         {!isSelf && <ActiveForm userId={user.id} banned={user.banned} />}
         {!isSelf && <AdminForm userId={user.id} isAdmin={user.isAdmin} />}
+        {!isSelf && (
+          <DeleteButton
+            action={deleteUserAction}
+            fields={{ userId: user.id }}
+            itemName={`akun ${user.name}`}
+            label="Hapus akun"
+          />
+        )}
       </div>
     </article>
   );
@@ -116,19 +130,16 @@ function MembershipForm({
         <Label htmlFor={id} className="text-xs">
           Peran di {facility.name}
         </Label>
-        <select
-          id={id}
-          name="role"
-          defaultValue={current ?? "none"}
-          className={selectClass}
-        >
-          <option value="none">— tidak ada akses —</option>
+        <NativeSelect id={id} name="role" defaultValue={current ?? "none"}>
+          <NativeSelectOption value="none">
+            — tidak ada akses —
+          </NativeSelectOption>
           {FACILITY_ROLES.map((r) => (
-            <option key={r} value={r}>
+            <NativeSelectOption key={r} value={r}>
               {ROLE_LABEL[r]}
-            </option>
+            </NativeSelectOption>
           ))}
-        </select>
+        </NativeSelect>
       </div>
       <Button type="submit" variant="neutral" disabled={pending}>
         <Save aria-hidden /> Simpan

@@ -33,7 +33,8 @@ export type AuditRow = {
   after: unknown;
   reason: string | null;
   actorUserId: string;
-  actorName: string;
+  /** null when the account was deleted later. */
+  actorName: string | null;
   opId: string | null;
 };
 
@@ -78,7 +79,8 @@ export async function listAudit(
       opId: a.opId,
     })
     .from(a)
-    .innerJoin(schema.user, eq(a.actorUserId, schema.user.id))
+    // Left join: the actor's account may have been deleted since.
+    .leftJoin(schema.user, eq(a.actorUserId, schema.user.id))
     .leftJoin(schema.facility, eq(a.facilityId, schema.facility.id))
     .where(
       and(

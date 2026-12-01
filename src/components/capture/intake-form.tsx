@@ -6,6 +6,10 @@ import { toast } from "sonner";
 import { v7 as uuidv7 } from "uuid";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
+import {
+  NativeSelect,
+  NativeSelectOption,
+} from "@/components/ui/native-select";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   type IntakePayload,
@@ -18,9 +22,6 @@ import { enqueueRecord } from "@/offline/sync-engine";
 import { CategoryPicker, MethodToggle } from "./pickers";
 import { MasterMissing, useMasterData } from "./use-master-data";
 import { WeightInput } from "./weight-input";
-
-const selectClass =
-  "h-12 w-full rounded-md border-2 border-ink bg-white px-3 text-base outline-none focus-visible:shadow-brutal-sm";
 
 const DUPLICATE_WINDOW_MS = 10 * 60 * 1000;
 
@@ -221,9 +222,8 @@ export function IntakeForm({
           <Label htmlFor="facility" className="text-base">
             TPS 3R
           </Label>
-          <select
+          <NativeSelect
             id="facility"
-            className={selectClass}
             value={facilityId}
             onChange={(e) => {
               setFacilityId(e.target.value);
@@ -231,11 +231,11 @@ export function IntakeForm({
             }}
           >
             {facilities.map((f) => (
-              <option key={f.id} value={f.id}>
+              <NativeSelectOption key={f.id} value={f.id}>
                 {f.name}
-              </option>
+              </NativeSelectOption>
             ))}
-          </select>
+          </NativeSelect>
         </div>
       )}
 
@@ -254,9 +254,8 @@ export function IntakeForm({
           <Label htmlFor="area" className="text-base">
             Wilayah asal
           </Label>
-          <select
+          <NativeSelect
             id="area"
-            className={selectClass}
             value={serviceAreaId}
             onChange={(e) => {
               setServiceAreaId(e.target.value);
@@ -264,13 +263,13 @@ export function IntakeForm({
             }}
             aria-invalid={Boolean(errors.serviceAreaId) || undefined}
           >
-            <option value="">— pilih wilayah —</option>
+            <NativeSelectOption value="">— pilih wilayah —</NativeSelectOption>
             {areas.map((a) => (
-              <option key={a.id} value={a.id}>
+              <NativeSelectOption key={a.id} value={a.id}>
                 {a.name}
-              </option>
+              </NativeSelectOption>
             ))}
-          </select>
+          </NativeSelect>
           {errors.serviceAreaId && (
             <p className="text-sm font-medium text-destructive-text">
               {errors.serviceAreaId}
@@ -281,19 +280,18 @@ export function IntakeForm({
           <Label htmlFor="container" className="text-base">
             Wadah
           </Label>
-          <select
+          <NativeSelect
             id="container"
-            className={selectClass}
             value={containerId}
             onChange={(e) => chooseContainer(e.target.value)}
           >
-            <option value="">— tanpa preset —</option>
+            <NativeSelectOption value="">— tanpa preset —</NativeSelectOption>
             {master.containers.map((c) => (
-              <option key={c.id} value={c.id}>
+              <NativeSelectOption key={c.id} value={c.id}>
                 {c.name} ({formatKg(c.tareDag)} kg)
-              </option>
+              </NativeSelectOption>
             ))}
-          </select>
+          </NativeSelect>
         </div>
       </div>
 

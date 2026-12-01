@@ -16,6 +16,3 @@ export function useActionToast(state: ActionState, onSuccess?: () => void) {
     }
   }, [state, onSuccess]);
 }
-
-export const selectClass =
-  "h-12 w-full rounded-md border-2 border-ink bg-white px-3 text-base outline-none focus-visible:shadow-brutal-sm";

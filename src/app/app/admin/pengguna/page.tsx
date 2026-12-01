@@ -17,7 +17,7 @@ export default function UsersPage() {
     <>
       <PageTitle
         title="Kelola pengguna"
-        description="Buat akun, atur peran per TPS 3R, nonaktifkan akun, dan atur ulang kata sandi. Tidak ada pendaftaran mandiri."
+        description="Buat akun, atur peran per TPS 3R, nonaktifkan atau hapus akun (hanya yang belum pernah mencatat), dan atur ulang kata sandi. Tidak ada pendaftaran mandiri."
       />
       <Suspense fallback={<UsersPageSkeleton />}>
         <Users />

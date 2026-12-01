@@ -8,6 +8,10 @@ import { v7 as uuidv7 } from "uuid";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  NativeSelect,
+  NativeSelectOption,
+} from "@/components/ui/native-select";
 import { Skeleton } from "@/components/ui/skeleton";
 import type { MeasureMethod } from "@/lib/intake";
 import {
@@ -23,9 +27,6 @@ import { PhotoField, queuePickedPhoto } from "./photo-field";
 import { MethodToggle } from "./pickers";
 import { MasterMissing, useMasterData } from "./use-master-data";
 import { WeightInput } from "./weight-input";
-
-const selectClass =
-  "h-12 w-full rounded-md border-2 border-ink bg-white px-3 text-base outline-none focus-visible:shadow-brutal-sm";
 
 const DUPLICATE_WINDOW_MS = 10 * 60 * 1000;
 
@@ -210,9 +211,8 @@ export function ResidueForm({
           <Label htmlFor="facility" className="text-base">
             TPS 3R
           </Label>
-          <select
+          <NativeSelect
             id="facility"
-            className={selectClass}
             value={facilityId}
             onChange={(e) => {
               setFacilityId(e.target.value);
@@ -220,11 +220,11 @@ export function ResidueForm({
             }}
           >
             {facilities.map((f) => (
-              <option key={f.id} value={f.id}>
+              <NativeSelectOption key={f.id} value={f.id}>
                 {f.name}
-              </option>
+              </NativeSelectOption>
             ))}
-          </select>
+          </NativeSelect>
         </div>
       )}
 

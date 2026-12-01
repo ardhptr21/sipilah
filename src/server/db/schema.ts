@@ -747,16 +747,17 @@ export const auditLog = pgTable(
   "audit_log",
   {
     id: bigserial({ mode: "number" }).primaryKey(),
-    facilityId: uuid().references(() => facility.id, { onDelete: "restrict" }),
+    // No foreign keys on purpose: the audit outlives what it describes. A
+    // facility or account may be deleted (when nothing else uses it); its
+    // audit rows, including the "hapus" row with the deleted values, stay.
+    facilityId: uuid(),
     entityType: text().notNull(),
     entityId: text().notNull(),
     action: text().notNull(),
     before: jsonb(),
     after: jsonb(),
     reason: text(),
-    actorUserId: text()
-      .notNull()
-      .references(() => user.id, { onDelete: "restrict" }),
+    actorUserId: text().notNull(),
     opId: uuid(),
     at: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },

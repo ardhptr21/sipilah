@@ -1,5 +1,5 @@
 import "server-only";
-import { asc, inArray } from "drizzle-orm";
+import { asc, eq, inArray } from "drizzle-orm";
 import { forbidden } from "next/navigation";
 import { MONITOR_ROLES } from "@/lib/roles";
 import { requireUser } from "@/server/auth/session";
@@ -19,7 +19,8 @@ export async function requireViewer(next: string) {
   const facilities = await db
     .select({ id: facility.id, name: facility.name, code: facility.code })
     .from(facility)
-    .where(user.isAdmin ? undefined : inArray(facility.id, ids))
+    // Deactivated facilities are not offered (members lose access to them too).
+    .where(user.isAdmin ? eq(facility.active, true) : inArray(facility.id, ids))
     .orderBy(asc(facility.name));
   if (facilities.length === 0) forbidden();
   return { user, facilities };

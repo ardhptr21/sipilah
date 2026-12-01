@@ -6,8 +6,12 @@ import { createUserAction } from "@/app/app/admin/pengguna/actions";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import {
+  NativeSelect,
+  NativeSelectOption,
+} from "@/components/ui/native-select";
 import { FACILITY_ROLES, ROLE_LABEL } from "@/lib/roles";
-import { selectClass, useActionToast } from "./use-action-toast";
+import { useActionToast } from "./use-action-toast";
 
 type Facility = { id: string; code: string; name: string };
 
@@ -51,35 +55,29 @@ export function CreateUserForm({ facilities }: { facilities: Facility[] }) {
       </div>
       <div className="flex flex-col gap-2">
         <Label htmlFor="new-facility">TPS 3R</Label>
-        <select
+        <NativeSelect
           id="new-facility"
           name="facilityId"
-          className={selectClass}
           defaultValue={facilities.length === 1 ? facilities[0].id : ""}
         >
-          <option value="">— tidak ada —</option>
+          <NativeSelectOption value="">— tidak ada —</NativeSelectOption>
           {facilities.map((f) => (
-            <option key={f.id} value={f.id}>
+            <NativeSelectOption key={f.id} value={f.id}>
               {f.name} ({f.code})
-            </option>
+            </NativeSelectOption>
           ))}
-        </select>
+        </NativeSelect>
       </div>
       <div className="flex flex-col gap-2">
         <Label htmlFor="new-role">Peran</Label>
-        <select
-          id="new-role"
-          name="role"
-          className={selectClass}
-          defaultValue="petugas"
-        >
-          <option value="">— tidak ada —</option>
+        <NativeSelect id="new-role" name="role" defaultValue="petugas">
+          <NativeSelectOption value="">— tidak ada —</NativeSelectOption>
           {FACILITY_ROLES.map((r) => (
-            <option key={r} value={r}>
+            <NativeSelectOption key={r} value={r}>
               {ROLE_LABEL[r]}
-            </option>
+            </NativeSelectOption>
           ))}
-        </select>
+        </NativeSelect>
       </div>
       <label className="flex items-center gap-3 text-sm font-medium">
         <input
