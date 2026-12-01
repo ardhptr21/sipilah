@@ -2,8 +2,8 @@ import "server-only";
 import { and, asc, eq } from "drizzle-orm";
 import { cacheLife, cacheTag } from "next/cache";
 import { residueRatio } from "@/lib/balance";
-import { daysIn, periodOf, shiftPeriod } from "@/lib/period";
-import { periodTotals } from "@/server/dashboard";
+import { operatingDays, periodOf, shiftPeriod } from "@/lib/period";
+import { closureDates, periodTotals } from "@/server/dashboard";
 import { db } from "@/server/db";
 import * as schema from "@/server/db/schema";
 
@@ -56,11 +56,11 @@ export async function publicResults(): Promise<{
   for (const f of facilities) {
     const months: MonthlyResult[] = [];
     for (const p of periods) {
-      const { totals } = await periodTotals(db, f.id, p);
-      const elapsed = Math.min(
-        daysIn(p),
-        Math.max(0, Math.ceil((Date.now() - p.from.getTime()) / 86_400_000)),
-      );
+      const [{ totals }, closures] = await Promise.all([
+        periodTotals(db, f.id, p),
+        closureDates(db, f.id, p),
+      ]);
+      const elapsed = operatingDays(p, closures).operating;
       months.push({
         label: p.label,
         days: elapsed,

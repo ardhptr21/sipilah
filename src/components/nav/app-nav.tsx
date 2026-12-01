@@ -4,10 +4,12 @@ import { cn } from "cn";
 import {
   AlertTriangle,
   BadgeCheck,
+  Building2,
   ClipboardCheck,
   ClipboardList,
   Database,
   FileText,
+  History,
   Inbox,
   LayoutDashboard,
   LogOut,
@@ -51,6 +53,8 @@ const ICONS: Record<NavIcon, typeof Scale> = {
   kendala: AlertTriangle,
   master: Database,
   pengguna: Users,
+  fasilitas: Building2,
+  audit: History,
   pengaturan: Settings,
 };
 

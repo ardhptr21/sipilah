@@ -28,3 +28,15 @@ setup("sign in as dlh.demo", async ({ page }) => {
   await page.waitForURL("**/app/ringkasan");
   await page.context().storageState({ path: "tests/e2e/.auth/dlh.json" });
 });
+
+setup("sign in as admin", async ({ page }) => {
+  try {
+    process.loadEnvFile(".env");
+  } catch {}
+  await page.goto("/masuk");
+  await page.fill("#username", process.env.SEED_ADMIN_USERNAME || "admin");
+  await page.fill("#password", process.env.SEED_ADMIN_PASSWORD || "admin12345");
+  await page.click("button[type=submit]");
+  await page.waitForURL("**/app/**");
+  await page.context().storageState({ path: "tests/e2e/.auth/admin.json" });
+});

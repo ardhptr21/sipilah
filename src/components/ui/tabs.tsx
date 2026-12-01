@@ -5,8 +5,9 @@ import { cn } from "cn";
 import { Tabs as TabsPrimitive } from "radix-ui";
 import type * as React from "react";
 
-// Neo Brutalism tabs (PRD §15.6): tabs sit on a 3 px ink baseline; the active tab
-// is a filled block with a hard shadow, inactive tabs are white.
+// Neo Brutalism tabs (PRD §15.6). Horizontal: tabs sit on a 3 px ink baseline;
+// the active tab is a filled block with a hard shadow. Vertical: a stacked rail
+// of full-width blocks; the active one is filled and pushed out with a shadow.
 
 function Tabs({
   className,
@@ -33,7 +34,7 @@ const tabsListVariants = cva(
       variant: {
         // Tabs on a thick baseline; scrolls sideways on narrow screens.
         default:
-          "-mx-1 overflow-x-auto border-b-3 border-ink px-1 pt-1 [scrollbar-width:none]",
+          "-mx-1 overflow-x-auto border-b-3 border-ink px-1 pt-1 [scrollbar-width:none] group-data-vertical/tabs:mx-0 group-data-vertical/tabs:overflow-visible group-data-vertical/tabs:border-b-0 group-data-vertical/tabs:p-0",
         line: "gap-1",
       },
     },
@@ -68,6 +69,8 @@ function TabsTrigger({
         "relative -mb-[3px] inline-flex h-12 shrink-0 cursor-pointer items-center justify-center gap-2 rounded-t-md border-3 border-ink bg-white px-4 font-heading text-sm font-bold whitespace-nowrap transition-colors outline-none hover:bg-muted focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:shrink-0 [&_svg:not([class*='size-'])]:size-5",
         // Active: filled, raised, and its bottom border merges into the page.
         "data-active:border-b-paper data-active:bg-secondary data-active:shadow-[4px_-1px_0_0_var(--ink)]",
+        // Vertical rail: full-width blocks, left-aligned, no baseline merge.
+        "group-data-vertical/tabs:mb-0 group-data-vertical/tabs:w-full group-data-vertical/tabs:justify-start group-data-vertical/tabs:rounded-md group-data-vertical/tabs:px-3 group-data-vertical/tabs:data-active:-translate-x-0.5 group-data-vertical/tabs:data-active:-translate-y-0.5 group-data-vertical/tabs:data-active:border-b-ink group-data-vertical/tabs:data-active:shadow-brutal-sm",
         className,
       )}
       {...props}

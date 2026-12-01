@@ -39,6 +39,7 @@ describe("buildNav", () => {
       "/app/ringkasan",
       "/app/neraca",
       "/app/kendala",
+      "/app/audit",
       "/app/pengaturan",
     ]);
     expect(nav.primary).toBeNull();
@@ -54,6 +55,8 @@ describe("buildNav", () => {
     expect(all).toContain("/app/master");
     expect(all).toContain("/app/validasi");
     expect(all).not.toContain("/app/admin/pengguna");
+    expect(all).not.toContain("/app/admin/fasilitas");
+    expect(all).toContain("/app/audit");
     expect(nav.tabs.length).toBeLessThanOrEqual(4);
   });
 
@@ -63,9 +66,11 @@ describe("buildNav", () => {
       "/app/ringkasan",
       "/app/neraca",
       "/app/kendala",
+      "/app/audit",
       "/app/validasi",
       "/app/master",
       "/app/admin/pengguna",
+      "/app/admin/fasilitas",
       "/app/pengaturan",
     ]);
     expect(nav.context).toBe("Admin");

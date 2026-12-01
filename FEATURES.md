@@ -3,7 +3,7 @@
 Status of every feature in [docs/PRD.md](docs/PRD.md). Tick items as they land; link the PR next to big ones.
 
 **Legend:** `[x]` done · `[ ]` to do · 🟡 = partially done (see notes)
-**Last updated:** 1 Dec 2026 (NFK03 + NFK07 test suites, gate M04 evidence)
+**Last updated:** 1 Dec 2026 (closures, facilities admin, audit viewer; M03 CSV = dashboard; NFK05 50-record offline e2e; k6 script)
 
 ## Progress at a glance
 
@@ -20,11 +20,11 @@ Status of every feature in [docs/PRD.md](docs/PRD.md). Tick items as they land; 
 | Residue to TPA | FK05 | ✅ Offline form, sync, confirmation, proof photo |
 | Stock count & mass balance | FK06 | ✅ Stock count, loss, `/app/neraca` with book vs physical, 30 scenarios |
 | Operational issues / kendala | FK07 | ✅ Offline report + photo, board, PIC, status flow, close needs action + date |
-| Dashboard & reports | FK08 | 🟡 Dashboard, data-quality header, trend, CSV done; open issues (FK07) + closures to do |
+| Dashboard & reports | FK08 | ✅ Dashboard, data-quality header (operating days incl. closures, open issues), trend, CSV = dashboard (M03) |
 | Validation, corrections, audit | FK09 | 🟡 Validation, reject/cancel, corrections, insert-only audit done; audit viewer to do |
 | Attachments (RustFS) | §11.4 | 🟡 Proof upload/download done end to end; production hardening + issue photos to do |
 | Public pages for warga | FK11 | ✅ /panduan (draft content), /jadwal, /hasil (hourly cache), OG images |
-| Quality, ops & gates | NFK01–10, M01–M08 | 🟡 CI + first e2e (M05 slice); load/usability/backup to do |
+| Quality, ops & gates | NFK01–10, M01–M08 | 🟡 NFK03/05/07 + M03 suites done; k6 script ready (run after deploy); usability/backup/real-phone to do |
 
 ---
 
@@ -76,7 +76,7 @@ Status of every feature in [docs/PRD.md](docs/PRD.md). Tick items as they land; 
 - [x] Auth integration tests on PGlite (10 tests) + role helper tests
 - [x] Re-check session + membership on every sync push; revoked users' ops → `perlu diperiksa`
 - [x] Block logout while the user has unsent offline ops; clear local data + page cache on logout
-- [ ] Facility switcher for users with roles at more than one TPS 3R
+- [x] Multi-facility users: every monitoring page has a TPS 3R picker (`?tps=`), capture forms a facility select, validation/kendala/audit list all of the user's facilities (one facility is piloted; no global switcher needed)
 - [x] 20-scenario unauthorized-access suite (PRD §16.4, NFK03): `src/server/security.integration.test.ts` (two facilities, PGlite) + `tests/e2e/security.spec.ts` (live HTTP, incl. RustFS anonymous → 403)
 - [x] Another facility's record by direct URL → 404 (Indonesian not-found page); CSV route authenticates before checking params
 
@@ -85,14 +85,14 @@ Status of every feature in [docs/PRD.md](docs/PRD.md). Tick items as they land; 
 - [x] `/app/admin/pengguna`: create account, set/remove role per facility, deactivate/activate, reset password, grant/revoke admin
 - [x] Self-protection: admins can't deactivate or demote themselves
 - [x] Seed: pilot facility `TPS3R-PILOT`, admin, demo accounts (fixed dev passwords, random in production)
-- [ ] `/app/admin/fasilitas`: create/edit/deactivate facilities
+- [x] `/app/admin/fasilitas`: create/edit/deactivate facilities (audited; deactivating warns about members losing access)
 - [x] `/app/master` (PJ/admin): waste categories, containers with tare presets, service areas per facility
 - [x] Seeded defaults: 7 categories, 5 containers, RW 01–05 for the pilot
 - [x] Product types, process types (needed by FK03)
 - [x] Partners per facility: pengepul, bank sampah, pengangkut, TPA (seeded: TPA Jatibarang + placeholders)
 - [x] `/app/master` as 6 tabs (native select on phones)
 - [x] Service schedule per area (Data master → Jadwal, feeds `/jadwal`)
-- [ ] Facility closures (operating days)
+- [x] Facility closures: Master → "Hari tutup" tab (PJ), one per facility per day, soft-deactivate
 - [x] Soft-deactivate only; master data pulled to devices on sync
 
 ## FK10 — PWA & offline recording (§12)
@@ -172,7 +172,7 @@ Status of every feature in [docs/PRD.md](docs/PRD.md). Tick items as they land; 
 - [x] Weekly / monthly period switcher (WIB) shared with Neraca; validated records only, pending shown separately
 - [x] CSV export `/api/laporan` (`;`, decimal comma, UTF-8 BOM, Indonesian headers; `status=semua` for all statuses)
 - [x] Open issues tile
-- [ ] Facility closures for operating days
+- [x] Operating days = started calendar days − active closures (Ringkasan + public /hasil)
 
 ## FK09 — Validation, corrections & audit
 
@@ -180,7 +180,7 @@ Status of every feature in [docs/PRD.md](docs/PRD.md). Tick items as they land; 
 - [x] `/app/validasi` (PJ/admin): filter by type + status, bulk validate, reject / cancel with reason dialog, duplicates first
 - [x] Cancelling a batch stops it and cancels its batch loss; cancelled is final and excluded from every total
 - [x] Correction requests with `base_version` → approve (new version, validated) / reject (reason) / conflict; `/app/catatan` "Catatan saya" for petugas
-- [ ] `/app/audit` viewer
+- [x] `/app/audit` viewer (PJ, DLH, admin): per-facility scoping in the query, filters (type, record id, dates), field-level before/after, keyset paging
 - [x] Production DB roles script (`scripts/sql/app-role.sql`, docs/OPERATIONS.md): owner runs migrations, app role is append-only on `audit_log` — apply on the production server
 - [x] 30 audited-change suite (NFK07, `src/server/audit.integration.test.ts`): create ×8, validate/reject/cancel, correction request/approve/reject/conflict, delivery confirmation, proof upload, issue transitions; then UPDATE/DELETE/TRUNCATE/DISABLE TRIGGER/DROP fail as a non-owner app role
 - [x] Correction version conflicts are audited (`koreksi_konflik`)
@@ -210,9 +210,10 @@ Status of every feature in [docs/PRD.md](docs/PRD.md). Tick items as they land; 
 
 ## Quality, operations & gates
 
-- [ ] NFK01: k6 load test (10 users, 10 000 transactions, seed `--transactions`)
+- [x] NFK01 tooling: `tests/load/nfk01.js` (k6, 10 VUs, thresholds) + `scripts/seed-load.ts --yes` (10 000 validated intakes) — run against the deployed build
+- [ ] NFK01: run k6 on the production-like deployment and keep the report (M07)
 - [ ] NFK04: usability test with 5 users (intake ≤ 2 min)
-- [x] NFK05 (part): 50-op idempotent push in integration tests; browser e2e offline → reload → reconnect → synced once
+- [x] NFK05: browser e2e with 50 records offline → reload offline → reconnect → exactly 50 server rows, 0 duplicates (`tests/e2e/offline-50.spec.ts`); session expiring while offline keeps records and syncs after sign-in
 - [ ] NFK05: full 2-hour offline run on a real Android phone
 - [ ] NFK06: nightly `pg_dump` + `rclone copy` off-site; restore drill (RTO ≤ 4 h)
 - [ ] NFK08: axe checks on key pages; gloves + sunlight check

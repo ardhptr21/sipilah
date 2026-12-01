@@ -21,6 +21,8 @@ export type NavIcon =
   | "kendala"
   | "master"
   | "pengguna"
+  | "fasilitas"
+  | "audit"
   | "pengaturan";
 
 export type NavItem = {
@@ -113,6 +115,18 @@ const ITEMS = {
     short: "Pengguna",
     icon: "pengguna",
   },
+  fasilitas: {
+    href: "/app/admin/fasilitas",
+    label: "Kelola TPS 3R",
+    short: "TPS 3R",
+    icon: "fasilitas",
+  },
+  audit: {
+    href: "/app/audit",
+    label: "Jejak audit",
+    short: "Audit",
+    icon: "audit",
+  },
   pengaturan: {
     href: "/app/pengaturan",
     label: "Pengaturan akun",
@@ -137,7 +151,7 @@ export function buildNav(user: {
   if (canView) {
     groups.push({
       label: "Pemantauan",
-      items: [ITEMS.ringkasan, ITEMS.neraca, ITEMS.kendala],
+      items: [ITEMS.ringkasan, ITEMS.neraca, ITEMS.kendala, ITEMS.audit],
     });
   }
   if (canRecord) {
@@ -160,7 +174,7 @@ export function buildNav(user: {
       items: [
         ITEMS.validasi,
         ITEMS.master,
-        ...(user.isAdmin ? [ITEMS.pengguna] : []),
+        ...(user.isAdmin ? [ITEMS.pengguna, ITEMS.fasilitas] : []),
       ],
     });
   }

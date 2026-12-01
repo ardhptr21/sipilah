@@ -3,6 +3,7 @@
 import {
   Box,
   CalendarDays,
+  CalendarOff,
   Cog,
   Handshake,
   MapPin,
@@ -21,6 +22,7 @@ const ICONS = {
   proses: Cog,
   mitra: Handshake,
   jadwal: CalendarDays,
+  libur: CalendarOff,
 } as const;
 
 export type MasterTabKey = keyof typeof ICONS;
@@ -36,9 +38,10 @@ export type MasterPanel = {
 };
 
 /**
- * Data master as tabs: one dataset at a time, full width (form left, list right).
- * The open tab lives in `?tab=` so it survives reloads and can be linked.
- * Six tabs don't fit a phone, so below `sm` a native select switches instead.
+ * Data master as a vertical tab rail: one dataset at a time. The rail stays in
+ * view (sticky) while the list scrolls, and never needs a horizontal scrollbar
+ * however many datasets there are. The open tab lives in `?tab=` so it survives
+ * reloads and can be linked. Below `sm` a native select switches instead.
  */
 export function MasterTabs({ panels }: { panels: MasterPanel[] }) {
   const searchParams = useSearchParams();
@@ -58,7 +61,12 @@ export function MasterTabs({ panels }: { panels: MasterPanel[] }) {
   }
 
   return (
-    <Tabs value={tab} onValueChange={change}>
+    <Tabs
+      value={tab}
+      onValueChange={change}
+      orientation="vertical"
+      className="flex-col sm:flex-row sm:items-start"
+    >
       <div className="flex flex-col gap-1 sm:hidden">
         <label htmlFor="master-tab" className="text-xs font-bold">
           Jenis data
@@ -76,13 +84,17 @@ export function MasterTabs({ panels }: { panels: MasterPanel[] }) {
           ))}
         </select>
       </div>
-      <TabsList aria-label="Jenis data master" className="hidden sm:flex">
+      {/* Sticky below the fixed mobile header (h-14); at lg there is no top bar. */}
+      <TabsList
+        aria-label="Jenis data master"
+        className="hidden w-48 shrink-0 self-start sm:sticky sm:top-20 sm:flex lg:top-6 xl:w-56"
+      >
         {panels.map((p) => {
           const Icon = ICONS[p.key];
           return (
             <TabsTrigger key={p.key} value={p.key}>
-              <Icon aria-hidden className="hidden md:block" />
-              {p.label}
+              <Icon aria-hidden />
+              <span className="flex-1 text-left">{p.label}</span>
               <span className="rounded-sm border-2 border-ink bg-white px-1.5 font-mono text-xs">
                 {p.active}
               </span>
@@ -92,17 +104,17 @@ export function MasterTabs({ panels }: { panels: MasterPanel[] }) {
       </TabsList>
 
       {panels.map((p) => (
-        <TabsContent key={p.key} value={p.key}>
-          <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,22rem)_1fr]">
+        <TabsContent key={p.key} value={p.key} className="min-w-0">
+          <div className="grid items-start gap-6 xl:grid-cols-[minmax(0,23rem)_1fr]">
             {/* On phones the list comes first: looking things up is more common than adding. */}
-            <section className="order-2 rounded-md border-3 border-ink bg-card p-5 shadow-brutal lg:sticky lg:top-6 lg:order-1">
+            <section className="order-2 rounded-md border-3 border-ink bg-card p-5 shadow-brutal xl:sticky xl:top-6 xl:order-1">
               <h2 className="text-xl">Tambah {p.label.toLowerCase()}</h2>
               <p className="mt-1 text-sm text-muted-foreground">
                 {p.description}
               </p>
               {p.form}
             </section>
-            <section className="order-1 rounded-md border-3 border-ink bg-card p-5 shadow-brutal lg:order-2">
+            <section className="order-1 rounded-md border-3 border-ink bg-card p-5 shadow-brutal xl:order-2">
               <div className="flex flex-wrap items-baseline justify-between gap-2">
                 <h2 className="text-xl">Daftar {p.label.toLowerCase()}</h2>
                 <p className="font-mono text-sm text-muted-foreground">
@@ -112,10 +124,10 @@ export function MasterTabs({ panels }: { panels: MasterPanel[] }) {
               </div>
               {p.total === 0 ? (
                 <p className="mt-4 rounded-md border-2 border-dashed border-ink/40 p-6 text-center text-muted-foreground">
-                  Belum ada data. Tambahkan lewat formulir di samping.
+                  Belum ada data. Tambahkan lewat formulir tambah.
                 </p>
               ) : (
-                <ul className="mt-4 grid gap-2 sm:grid-cols-2">{p.list}</ul>
+                <ul className="mt-4 grid gap-2 md:grid-cols-2 xl:grid-cols-1 2xl:grid-cols-2">{p.list}</ul>
               )}
             </section>
           </div>

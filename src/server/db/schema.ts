@@ -3,6 +3,7 @@ import {
   bigserial,
   boolean,
   check,
+  date,
   index,
   integer,
   jsonb,
@@ -673,6 +674,28 @@ export const serviceSchedule = pgTable(
     check("schedule_weekday_ck", sql`${t.weekday} BETWEEN 1 AND 7`),
     check("schedule_time_ck", sql`${t.startTime} < ${t.endTime}`),
     index("schedule_facility_idx").on(t.facilityId, t.weekday),
+  ],
+);
+
+/**
+ * Days the facility is closed (PRD §7.2, FK12). Operating days = calendar days
+ * in the period minus active closures. `date` is the WIB calendar date.
+ */
+export const facilityClosure = pgTable(
+  "facility_closure",
+  {
+    id: uuid().primaryKey().defaultRandom(),
+    facilityId: uuid()
+      .notNull()
+      .references(() => facility.id, { onDelete: "restrict" }),
+    date: date({ mode: "string" }).notNull(),
+    reason: text().notNull(),
+    active: boolean().notNull().default(true),
+    ...timestamps,
+  },
+  (t) => [
+    uniqueIndex("closure_facility_date_uq").on(t.facilityId, t.date),
+    check("closure_reason_ck", sql`length(trim(${t.reason})) > 0`),
   ],
 );
 

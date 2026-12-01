@@ -101,3 +101,44 @@ export function shiftPeriod(period: Period, steps: number): Period {
 export function daysIn(period: Period) {
   return Math.round((period.to.getTime() - period.from.getTime()) / DAY_MS);
 }
+
+/** WIB calendar date (YYYY-MM-DD) of an instant. */
+export function wibDateKey(at: Date) {
+  return keyOf(at);
+}
+
+/** WIB date keys of every day in the period, in order. */
+export function dayKeys(period: Period): string[] {
+  return Array.from({ length: daysIn(period) }, (_, i) =>
+    keyOf(new Date(period.from.getTime() + i * DAY_MS)),
+  );
+}
+
+/**
+ * Operating days (PRD §7.2): calendar days of the period that have started by
+ * `now` (today counts), minus the facility's declared closures.
+ */
+export function operatingDays(
+  period: Period,
+  closures: Iterable<string>,
+  now = new Date(),
+) {
+  const closed = new Set(closures);
+  const started = dayKeys(period).filter(
+    (_, i) => period.from.getTime() + i * DAY_MS <= now.getTime(),
+  );
+  const closedDays = started.filter((k) => closed.has(k)).length;
+  return {
+    calendar: started.length,
+    closed: closedDays,
+    operating: started.length - closedDays,
+  };
+}
+
+/** 00:00 WIB of a "YYYY-MM-DD" date, or null if it isn't a valid date. */
+export function wibDayStart(key: string | undefined): Date | null {
+  const m = key?.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  if (!m) return null;
+  const at = wibMidnight(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+  return Number.isNaN(at.getTime()) || keyOf(at) !== key ? null : at;
+}

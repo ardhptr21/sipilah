@@ -9,10 +9,16 @@ import { TrendChart } from "@/components/reports/trend-chart";
 import { FacilityCardsSkeleton } from "@/components/skeletons";
 import { formatPercent, residueRatio } from "@/lib/balance";
 import { formatDateTime } from "@/lib/format";
-import { daysIn, parsePeriod, periodOf, shiftPeriod } from "@/lib/period";
+import {
+  operatingDays,
+  parsePeriod,
+  periodOf,
+  shiftPeriod,
+} from "@/lib/period";
 import { formatKg } from "@/lib/weight";
 import { computeBalance } from "@/server/balance";
 import {
+  closureDates,
   facilityDevices,
   pendingInPeriod,
   periodTotals,
@@ -63,15 +69,24 @@ async function Ringkasan({
     shiftPeriod(lastWeek, i - TREND_WEEKS + 1),
   );
 
-  const [{ totals, categories }, trend, pending, devices, balance, issues] =
-    await Promise.all([
-      periodTotals(db, facilityId, period),
-      weeklyTrend(db, facilityId, weeks),
-      pendingInPeriod(db, facilityId, period),
-      facilityDevices(db, facilityId),
-      computeBalance(db, facilityId, period),
-      openIssueCounts(facilityId),
-    ]);
+  const [
+    { totals, categories },
+    trend,
+    pending,
+    devices,
+    balance,
+    issues,
+    closures,
+  ] = await Promise.all([
+    periodTotals(db, facilityId, period),
+    weeklyTrend(db, facilityId, weeks),
+    pendingInPeriod(db, facilityId, period),
+    facilityDevices(db, facilityId),
+    computeBalance(db, facilityId, period),
+    openIssueCounts(facilityId),
+    closureDates(db, facilityId, period),
+  ]);
+  const days = operatingDays(period, closures);
   const ratio = residueRatio(totals.residuKeluar, totals.masuk);
   const maxCategory = Math.max(1, ...categories.map((c) => c.dag));
   const knownPending = devices.reduce((s, d) => s + d.reportedPending, 0);
@@ -110,8 +125,21 @@ async function Ringkasan({
         aria-label="Kualitas data"
         className="grid gap-3 rounded-md border-3 border-ink bg-card p-4 shadow-brutal sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5"
       >
-        <Quality label="Hari operasional" value={`${daysIn(period)} hari`}>
-          Hari kalender; penutupan TPS belum dicatat.
+        <Quality label="Hari operasional" value={`${days.operating} hari`}>
+          {days.closed > 0
+            ? `${days.calendar} hari kalender, ${days.closed} hari tutup.`
+            : `${days.calendar} hari kalender, tanpa hari tutup.`}
+          {canValidate && (
+            <>
+              {" "}
+              <Link
+                href="/app/master?tab=libur"
+                className="font-bold underline"
+              >
+                Atur hari tutup
+              </Link>
+            </>
+          )}
         </Quality>
         <Quality
           label="Menunggu validasi"

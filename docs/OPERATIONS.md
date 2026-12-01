@@ -40,6 +40,20 @@ The 20 scenarios in PRD §16.4 are split across two suites:
 Production adds HTTPS (TLS at the reverse proxy) and a RustFS port that is not
 exposed publicly; re-run #15 against the production endpoint.
 
+## Load test (NFK01, M07)
+
+Run once the app is deployed, against a database used only for the test:
+
+```sh
+DATABASE_URL=<load-test db> bun run db:seed --demo
+DATABASE_URL=<load-test db> bun run scripts/seed-load.ts --yes --transactions 10000
+k6 run -e BASE_URL=https://<host> -e K6_USERNAME=petugas.demo -e K6_PASSWORD=… \
+       -e K6_PJ_USERNAME=pj.demo -e K6_PJ_PASSWORD=… tests/load/nfk01.js
+```
+
+Pass: `save_accepted_within_3s` ≥ 95 %, monthly CSV and dashboard p95 < 5 s.
+Keep the k6 summary as the M07 evidence.
+
 ## HTTPS and reverse proxy
 
 _TODO._

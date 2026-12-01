@@ -1,6 +1,6 @@
-import { and, desc, eq, gte, inArray, lt, sql } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, lt, lte, sql } from "drizzle-orm";
 import type { AnyPgColumn } from "drizzle-orm/pg-core";
-import type { Period } from "@/lib/period";
+import { dayKeys, type Period } from "@/lib/period";
 import * as schema from "@/server/db/schema";
 import type { Db } from "@/server/sync/types";
 
@@ -236,4 +236,25 @@ export async function facilityDevices(
     .orderBy(desc(schema.device.lastSeenAt))
     .limit(100);
   return rows;
+}
+
+/** Active closure dates (WIB, YYYY-MM-DD) of a facility within the period. */
+export async function closureDates(
+  db: Db,
+  facilityId: string,
+  period: Period,
+): Promise<string[]> {
+  const days = dayKeys(period);
+  const rows = await db
+    .select({ date: schema.facilityClosure.date })
+    .from(schema.facilityClosure)
+    .where(
+      and(
+        eq(schema.facilityClosure.facilityId, facilityId),
+        eq(schema.facilityClosure.active, true),
+        gte(schema.facilityClosure.date, days[0]),
+        lte(schema.facilityClosure.date, days[days.length - 1]),
+      ),
+    );
+  return rows.map((r) => r.date);
 }

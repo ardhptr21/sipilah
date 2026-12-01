@@ -1,4 +1,4 @@
-import { asc, eq, inArray } from "drizzle-orm";
+import { asc, desc, eq, inArray } from "drizzle-orm";
 import type { Metadata } from "next";
 import { forbidden } from "next/navigation";
 import { Suspense } from "react";
@@ -6,6 +6,7 @@ import { PageTitle } from "@/components/auth/page-title";
 import {
   AddAreaForm,
   AddCategoryForm,
+  AddClosureForm,
   AddContainerForm,
   AddNamedForm,
   AddPartnerForm,
@@ -17,11 +18,23 @@ import { MasterPageSkeleton } from "@/components/skeletons";
 import { PARTNER_TYPE_LABEL, type PartnerType } from "@/lib/partners";
 import { WEEKDAY_LABEL } from "@/lib/schedule";
 import { formatKg } from "@/lib/weight";
+
+/** "2026-12-25" → "Jumat, 25 Desember 2026" (a WIB calendar date, no time). */
+const formatDate = (iso: string) =>
+  new Intl.DateTimeFormat("id-ID", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(`${iso}T00:00:00Z`));
+
 import { requireUser } from "@/server/auth/session";
 import { db } from "@/server/db";
 import {
   container,
   facility,
+  facilityClosure,
   partner,
   processType,
   productType,
@@ -37,7 +50,7 @@ export default function MasterPage() {
     <>
       <PageTitle
         title="Data master"
-        description="Daftar pilihan yang dipakai formulir pencatatan: kategori, wadah, wilayah, produk, proses, mitra, dan jadwal layanan. Data tidak dihapus, hanya dinonaktifkan."
+        description="Daftar pilihan yang dipakai formulir pencatatan: kategori, wadah, wilayah, produk, proses, mitra, jadwal layanan, dan hari tutup. Data tidak dihapus, hanya dinonaktifkan."
       />
       <Suspense fallback={<MasterPageSkeleton />}>
         <Master />
@@ -73,6 +86,7 @@ async function Master() {
     processes,
     partners,
     schedules,
+    closures,
   ] = await Promise.all([
     db
       .select()
@@ -141,6 +155,19 @@ async function Master() {
         asc(serviceSchedule.weekday),
         asc(serviceSchedule.startTime),
       ),
+    db
+      .select({
+        id: facilityClosure.id,
+        date: facilityClosure.date,
+        reason: facilityClosure.reason,
+        active: facilityClosure.active,
+        facilityName: facility.name,
+      })
+      .from(facilityClosure)
+      .innerJoin(facility, eq(facilityClosure.facilityId, facility.id))
+      .where(facilityFilter)
+      .orderBy(desc(facilityClosure.date))
+      .limit(120),
   ]);
 
   // Active items first, then deactivated ones (kept for history, PRD FK12).
@@ -299,6 +326,27 @@ async function Master() {
               active={sch.active}
               title={`${sch.areaName} · ${WEEKDAY_LABEL[sch.weekday]}`}
               meta={`${sch.startTime}–${sch.endTime}${sch.note ? ` · ${sch.note}` : ""}`}
+            />
+          )),
+        },
+        {
+          key: "libur",
+          label: "Hari tutup",
+          total: closures.length,
+          active: activeCount(closures),
+          description:
+            "Hari TPS 3R tidak beroperasi. Mengurangi hari operasional di Ringkasan.",
+          form: <AddClosureForm facilities={facilities} />,
+          list: byActive(closures).map((c) => (
+            <MasterItem
+              key={c.id}
+              kind="closure"
+              id={c.id}
+              active={c.active}
+              title={formatDate(c.date)}
+              meta={[c.reason, facilities.length > 1 ? c.facilityName : null]
+                .filter(Boolean)
+                .join(" · ")}
             />
           )),
         },

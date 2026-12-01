@@ -4,13 +4,14 @@ import { eq } from "drizzle-orm";
 import { revalidatePath, updateTag } from "next/cache";
 import { z } from "zod";
 import { PARTNER_TYPES } from "@/lib/partners";
-import { scheduleSchema } from "@/lib/schedule";
+import { closureSchema, scheduleSchema } from "@/lib/schedule";
 import { parseKg } from "@/lib/weight";
 import { writeAudit } from "@/server/audit";
 import { hasFacilityRole, requireUser } from "@/server/auth/session";
 import { db } from "@/server/db";
 import {
   container,
+  facilityClosure,
   partner,
   processType,
   productType,
@@ -204,6 +205,7 @@ const MASTER_KINDS = [
   "process",
   "partner",
   "schedule",
+  "closure",
 ] as const;
 export type MasterKind = (typeof MASTER_KINDS)[number];
 
@@ -226,6 +228,7 @@ const FACILITY_TABLES = {
   area: serviceArea,
   partner,
   schedule: serviceSchedule,
+  closure: facilityClosure,
 };
 
 function auditToggle(
@@ -255,7 +258,12 @@ export async function toggleActiveAction(
   const { kind, id } = parsed.data;
   const active = parsed.data.active === "true";
 
-  if (kind === "area" || kind === "partner" || kind === "schedule") {
+  if (
+    kind === "area" ||
+    kind === "partner" ||
+    kind === "schedule" ||
+    kind === "closure"
+  ) {
     const table = FACILITY_TABLES[kind];
     const [row] = await db
       .select({ facilityId: table.facilityId })
@@ -280,6 +288,7 @@ export async function toggleActiveAction(
     await auditToggle(user.id, kind, id, active, null);
   }
   if (kind === "schedule") updateTag("jadwal");
+  if (kind === "closure") updateTag("hasil");
   return done(active ? "Diaktifkan." : "Dinonaktifkan.");
 }
 
@@ -317,4 +326,42 @@ export async function addScheduleAction(
   });
   updateTag("jadwal");
   return done(`Jadwal ${area.name} ditambahkan.`);
+}
+
+/**
+ * Declare a closure day (PRD §7.2): that facility's PJ. Re-adding a date that
+ * was deactivated switches it back on with the new reason.
+ */
+export async function addClosureAction(
+  _prev: MasterActionState,
+  formData: FormData,
+): Promise<MasterActionState> {
+  const user = await requireUser(PATH);
+  const parsed = closureSchema.safeParse(Object.fromEntries(formData));
+  if (!parsed.success) return fail(parsed.error.issues[0].message);
+  const { facilityId } = parsed.data;
+  if (
+    !user.isAdmin &&
+    !hasFacilityRole(user, ["penanggung_jawab"], facilityId)
+  ) {
+    return fail("Akses ditolak.");
+  }
+  const [row] = await db
+    .insert(facilityClosure)
+    .values(parsed.data)
+    .onConflictDoUpdate({
+      target: [facilityClosure.facilityId, facilityClosure.date],
+      set: { reason: parsed.data.reason, active: true },
+    })
+    .returning({ id: facilityClosure.id });
+  await writeAudit(db, {
+    facilityId,
+    entityType: "master_closure",
+    entityId: row.id,
+    action: "buat",
+    after: parsed.data,
+    actorUserId: user.id,
+  });
+  updateTag("hasil");
+  return done(`Hari tutup ${parsed.data.date} dicatat.`);
 }

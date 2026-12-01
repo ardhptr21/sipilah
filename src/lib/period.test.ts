@@ -1,5 +1,13 @@
 import { describe, expect, test } from "bun:test";
-import { daysIn, parsePeriod, periodOf, shiftPeriod } from "./period";
+import {
+  dayKeys,
+  daysIn,
+  operatingDays,
+  parsePeriod,
+  periodOf,
+  shiftPeriod,
+  wibDateKey,
+} from "./period";
 
 describe("WIB periods", () => {
   test("week starts Monday 00:00 WIB (= Sunday 17:00 UTC)", () => {
@@ -39,5 +47,49 @@ describe("WIB periods", () => {
       parsePeriod("minggu", "garbage", new Date("2026-12-02T03:00:00Z")).key,
     ).toBe("2026-11-30");
     expect(daysIn(w)).toBe(7);
+  });
+});
+
+describe("operating days (§7.2)", () => {
+  const nov = parsePeriod("bulan", "2026-11-01");
+
+  test("day keys are WIB dates", () => {
+    const keys = dayKeys(nov);
+    expect(keys).toHaveLength(30);
+    expect(keys[0]).toBe("2026-11-01");
+    expect(keys[29]).toBe("2026-11-30");
+    // 23:30 UTC on 30 Nov is already 1 Dec in WIB.
+    expect(wibDateKey(new Date("2026-11-30T23:30:00Z"))).toBe("2026-12-01");
+  });
+
+  test("a past month: all days minus closures", () => {
+    const after = new Date("2026-12-15T00:00:00Z");
+    expect(operatingDays(nov, ["2026-11-17", "2026-11-25"], after)).toEqual({
+      calendar: 30,
+      closed: 2,
+      operating: 28,
+    });
+  });
+
+  test("closures outside the period are ignored", () => {
+    const after = new Date("2026-12-15T00:00:00Z");
+    expect(
+      operatingDays(nov, ["2026-10-31", "2026-12-01"], after).operating,
+    ).toBe(30);
+  });
+
+  test("the current period counts only days that have started", () => {
+    // 10 Nov 08:00 WIB: days 1–10 have started.
+    const now = new Date("2026-11-10T01:00:00Z");
+    expect(operatingDays(nov, ["2026-11-03", "2026-11-20"], now)).toEqual({
+      calendar: 10,
+      closed: 1,
+      operating: 9,
+    });
+  });
+
+  test("a future period has no operating days yet", () => {
+    const now = new Date("2026-10-20T00:00:00Z");
+    expect(operatingDays(nov, [], now).operating).toBe(0);
   });
 });

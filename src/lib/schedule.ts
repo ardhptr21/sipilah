@@ -32,3 +32,19 @@ export const scheduleSchema = z
     path: ["endTime"],
     message: "Jam selesai harus setelah jam mulai.",
   });
+
+// Facility closures (PRD §7.2, FK12): days the TPS 3R does not operate.
+export const closureSchema = z.object({
+  facilityId: z.uuid({ error: "Pilih TPS 3R." }),
+  date: z
+    .string()
+    .regex(/^\d{4}-\d{2}-\d{2}$/, "Pilih tanggal.")
+    .refine((v) => !Number.isNaN(Date.parse(`${v}T00:00:00Z`)), {
+      message: "Tanggal tidak valid.",
+    }),
+  reason: z
+    .string()
+    .trim()
+    .min(3, "Tulis alasan tutup, mis. libur nasional.")
+    .max(120, "Alasan maksimal 120 karakter."),
+});

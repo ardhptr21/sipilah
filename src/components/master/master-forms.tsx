@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import {
   addAreaAction,
   addCategoryAction,
+  addClosureAction,
   addContainerAction,
   addPartnerAction,
   addProcessTypeAction,
@@ -290,6 +291,49 @@ export function AddScheduleForm({
       </div>
       <Field id="sch-note" label="Catatan (opsional)">
         <Input id="sch-note" name="note" placeholder="mis. khusus organik" />
+      </Field>
+      <AddButton pending={pending} />
+    </form>
+  );
+}
+
+/** A day the facility is closed; excluded from operating days (§7.2). */
+export function AddClosureForm({
+  facilities,
+}: {
+  facilities: { id: string; name: string; code: string }[];
+}) {
+  const { ref, formAction, pending } = useResettingAction(addClosureAction);
+  return (
+    <form ref={ref} action={formAction} className="mt-4 grid gap-3">
+      {facilities.length > 1 ? (
+        <Field id="closure-facility" label="TPS 3R">
+          <select
+            id="closure-facility"
+            name="facilityId"
+            className={selectClass}
+            defaultValue={facilities[0]?.id}
+          >
+            {facilities.map((f) => (
+              <option key={f.id} value={f.id}>
+                {f.name}
+              </option>
+            ))}
+          </select>
+        </Field>
+      ) : (
+        <input type="hidden" name="facilityId" value={facilities[0]?.id} />
+      )}
+      <Field id="closure-date" label="Tanggal">
+        <Input id="closure-date" name="date" type="date" required />
+      </Field>
+      <Field id="closure-reason" label="Alasan">
+        <Input
+          id="closure-reason"
+          name="reason"
+          required
+          placeholder="Libur nasional"
+        />
       </Field>
       <AddButton pending={pending} />
     </form>
