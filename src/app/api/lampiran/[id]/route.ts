@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { canViewFacility } from "@/lib/access";
 import { findAttachment } from "@/server/attachments/upload";
 import { authorizeRequest } from "@/server/auth/session";
 import { db } from "@/server/db";
@@ -22,10 +23,7 @@ export async function GET(
   if (!found) {
     return Response.json({ error: "Tidak ditemukan." }, { status: 404 });
   }
-  const allowed =
-    auth.user.isAdmin ||
-    auth.user.memberships.some((m) => m.facilityId === found.facilityId);
-  if (!allowed) {
+  if (!canViewFacility(auth.user, found.facilityId)) {
     return Response.json({ error: "Akses ditolak." }, { status: 403 });
   }
 

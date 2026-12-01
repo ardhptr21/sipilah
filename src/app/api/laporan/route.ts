@@ -1,8 +1,8 @@
 import { z } from "zod";
+import { canReadReports } from "@/lib/access";
 import { formatDateTime } from "@/lib/format";
 import { parsePeriod } from "@/lib/period";
 import { RECORD_LABEL, RECORD_TYPES, VALIDATION_LABEL } from "@/lib/records";
-import { MONITOR_ROLES } from "@/lib/roles";
 import { formatKg } from "@/lib/weight";
 import { authorizeRequest } from "@/server/auth/session";
 import { db } from "@/server/db";
@@ -21,6 +21,9 @@ function cell(value: string | number) {
 }
 
 export async function GET(request: Request) {
+  // Authenticate first: anonymous callers learn nothing, not even about params.
+  const auth = await authorizeRequest(request);
+  if (!auth.ok) return auth.response;
   const url = new URL(request.url);
   const facilityId = url.searchParams.get("tps") ?? "";
   if (!z.uuid().safeParse(facilityId).success) {
@@ -29,16 +32,7 @@ export async function GET(request: Request) {
       { status: 400 },
     );
   }
-  const auth = await authorizeRequest(request);
-  if (!auth.ok) return auth.response;
-  const allowed =
-    auth.user.isAdmin ||
-    auth.user.memberships.some(
-      (m) =>
-        m.facilityId === facilityId &&
-        (MONITOR_ROLES as readonly string[]).includes(m.role),
-    );
-  if (!allowed) {
+  if (!canReadReports(auth.user, facilityId)) {
     return Response.json({ error: "Akses ditolak." }, { status: 403 });
   }
 

@@ -1,7 +1,7 @@
 import { ArrowLeft } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
-import { forbidden, notFound } from "next/navigation";
+import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { z } from "zod";
 import { ProofViewer } from "@/components/delivery/photo-dialog";
@@ -49,7 +49,8 @@ async function Detail({
   const found = await getIssue(id);
   if (!found) notFound();
   const { issue, events, photoIds, members } = found;
-  if (!facilities.some((f) => f.id === issue.facilityId)) forbidden();
+  // Another facility's issue looks the same as a missing one (PRD NFK03 #10).
+  if (!facilities.some((f) => f.id === issue.facilityId)) notFound();
 
   return (
     <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,22rem)]">

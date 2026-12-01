@@ -182,10 +182,22 @@ export async function decideCorrection(options: {
 
   const current = await currentValues(db, type, req.entityId);
   if (!current || current.version !== req.baseVersion) {
-    await db
-      .update(schema.correctionRequest)
-      .set(decide("konflik"))
-      .where(eq(schema.correctionRequest.id, requestId));
+    await db.transaction(async (tx) => {
+      await tx
+        .update(schema.correctionRequest)
+        .set(decide("konflik"))
+        .where(eq(schema.correctionRequest.id, requestId));
+      await writeAudit(tx, {
+        facilityId: req.facilityId,
+        entityType: type,
+        entityId: req.entityId,
+        action: "koreksi_konflik",
+        before: { baseVersion: req.baseVersion },
+        after: { currentVersion: current?.version ?? null },
+        reason: note,
+        actorUserId: actor.id,
+      });
+    });
     return {
       ok: false,
       message: "Catatan sudah berubah sejak koreksi diajukan (konflik versi).",

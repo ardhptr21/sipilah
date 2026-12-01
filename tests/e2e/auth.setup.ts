@@ -19,3 +19,12 @@ setup("sign in as pj.demo", async ({ page }) => {
   await page.waitForURL("**/app/ringkasan");
   await page.context().storageState({ path: "tests/e2e/.auth/pj.json" });
 });
+
+setup("sign in as dlh.demo", async ({ page }) => {
+  await page.goto("/masuk");
+  await page.fill("#username", "dlh.demo");
+  await page.fill("#password", "demo12345");
+  await page.click("button[type=submit]");
+  await page.waitForURL("**/app/ringkasan");
+  await page.context().storageState({ path: "tests/e2e/.auth/dlh.json" });
+});

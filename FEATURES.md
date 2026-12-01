@@ -3,7 +3,7 @@
 Status of every feature in [docs/PRD.md](docs/PRD.md). Tick items as they land; link the PR next to big ones.
 
 **Legend:** `[x]` done · `[ ]` to do · 🟡 = partially done (see notes)
-**Last updated:** 1 Dec 2026 (FK07 kendala, FK11 public pages /panduan /jadwal /hasil)
+**Last updated:** 1 Dec 2026 (NFK03 + NFK07 test suites, gate M04 evidence)
 
 ## Progress at a glance
 
@@ -77,7 +77,8 @@ Status of every feature in [docs/PRD.md](docs/PRD.md). Tick items as they land; 
 - [x] Re-check session + membership on every sync push; revoked users' ops → `perlu diperiksa`
 - [x] Block logout while the user has unsent offline ops; clear local data + page cache on logout
 - [ ] Facility switcher for users with roles at more than one TPS 3R
-- [ ] 20-scenario unauthorized-access test suite (PRD §16.4, NFK03)
+- [x] 20-scenario unauthorized-access suite (PRD §16.4, NFK03): `src/server/security.integration.test.ts` (two facilities, PGlite) + `tests/e2e/security.spec.ts` (live HTTP, incl. RustFS anonymous → 403)
+- [x] Another facility's record by direct URL → 404 (Indonesian not-found page); CSV route authenticates before checking params
 
 ## FK12 — Master data & administration
 
@@ -180,8 +181,9 @@ Status of every feature in [docs/PRD.md](docs/PRD.md). Tick items as they land; 
 - [x] Cancelling a batch stops it and cancels its batch loss; cancelled is final and excluded from every total
 - [x] Correction requests with `base_version` → approve (new version, validated) / reject (reason) / conflict; `/app/catatan` "Catatan saya" for petugas
 - [ ] `/app/audit` viewer
-- [ ] Production: revoke UPDATE/DELETE grants on `audit_log` from the app role
-- [ ] 30 audited-change test suite (NFK07) — 12 integration tests so far
+- [x] Production DB roles script (`scripts/sql/app-role.sql`, docs/OPERATIONS.md): owner runs migrations, app role is append-only on `audit_log` — apply on the production server
+- [x] 30 audited-change suite (NFK07, `src/server/audit.integration.test.ts`): create ×8, validate/reject/cancel, correction request/approve/reject/conflict, delivery confirmation, proof upload, issue transitions; then UPDATE/DELETE/TRUNCATE/DISABLE TRIGGER/DROP fail as a non-owner app role
+- [x] Correction version conflicts are audited (`koreksi_konflik`)
 
 ## Attachments on RustFS (§11.4)
 
