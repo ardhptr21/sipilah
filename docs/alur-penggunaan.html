@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Alur Penggunaan SiPilah</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;700&family=Space+Grotesk:wght@500;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a usage guide for the team, petugas, PJ, DLH and the lecturer
+   IDEA the app's own Neo Brutalism kit: ink-bordered cards, hard shadows, paper ground
+   PICTURE a route of the roles on top; below, one flowchart per role built from app-like cards
+   COLOUR paper #fffbeb, ink #0b0b0b; role colours from the app tokens (green, yellow, blue, red, orange)
+   TYPE Space Grotesk 700 headings + DM Sans text + Space Mono for page paths
+   LAYOUT laptop: role summary sticky left, flowchart right; phone: summary then flowchart, forks stack */
+:root{color-scheme:light;--paper:#fffbeb;--ink:#0b0b0b;--card:#fff;--muted:#f4efe1;--mute-ink:#3f3f46;--green:#22c55e;--yellow:#facc15;--blue:#60a5fa;--red:#f87171;--orange:#fb923c;--danger:#ef4444;--sh:4px 4px 0 0 var(--ink);--sh-lg:8px 8px 0 0 var(--ink)}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:76px}
+body{margin:0;background:var(--paper);color:var(--ink);font:16px/1.55 "DM Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",system-ui,sans-serif;line-height:1.05;letter-spacing:-.02em;margin:0;text-wrap:balance}
+h1{font-size:clamp(34px,5vw,52px)}
+h2{font-size:clamp(26px,3.4vw,36px)}
+h3{font-size:18px;letter-spacing:-.01em}
+p{margin:0}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.lede{max-width:66ch;margin-top:12px;font-size:17px;color:var(--mute-ink)}
+code,.path{font-family:"Space Mono",ui-monospace,monospace}
+.path{display:inline-block;font-size:12px;padding:1px 6px;border:2px solid var(--ink);border-radius:4px;background:var(--muted);white-space:nowrap}
+/* role navigation */
+.nav{position:sticky;top:0;z-index:5;background:var(--paper);border-bottom:3px solid var(--ink)}
+.nav{padding:0 max(5vw,16px)}
+.nav .wrap{display:flex;gap:10px;overflow-x:auto;padding:12px 4px 12px 0;scrollbar-width:none}
+.nav a{flex:none;display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 14px;border:2px solid var(--ink);border-radius:6px;background:var(--card);color:var(--ink);font:700 14px "Space Grotesk",sans-serif;text-decoration:none;box-shadow:2px 2px 0 0 var(--ink)}
+.nav a:hover,.nav a:focus-visible{transform:translate(2px,2px);box-shadow:none;outline:none}
+.dot{width:14px;height:14px;border:2px solid var(--ink);border-radius:3px;flex:none}
+/* overview route */
+.route{margin-top:28px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 34px}
+@media(min-width:640px){.route{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(min-width:1100px){.route{grid-template-columns:repeat(6,minmax(0,1fr))}}
+.st{position:relative;border:3px solid var(--ink);border-radius:6px;background:var(--card);box-shadow:var(--sh);padding:12px 12px 14px}
+.st b{display:block;font:700 16px "Space Grotesk",sans-serif;margin:8px 0 2px}
+.st span{font-size:14px;color:var(--mute-ink)}
+.st i{display:inline-block;font:700 12px "Space Mono",monospace;font-style:normal;padding:1px 6px;border:2px solid var(--ink);border-radius:4px}
+.st::after{content:"";position:absolute;top:50%;right:-31px;width:22px;height:14px;background:var(--ink);clip-path:polygon(0 40%,60% 40%,60% 0,100% 50%,60% 100%,60% 60%,0 60%)}
+.st:last-child::after,.st:nth-child(2n)::after{display:none}
+@media(min-width:640px){.st:nth-child(2n)::after{display:block}.st:nth-child(3n)::after{display:none}}
+@media(min-width:1100px){.st:nth-child(3n)::after{display:block}.st:last-child::after{display:none}}
+.loop{margin-top:22px;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center;font-size:15px}
+.loop strong{font-family:"Space Grotesk",sans-serif}
+.legend{display:flex;flex-wrap:wrap;gap:14px 22px;margin-top:22px;font-size:14px}
+.legend span{display:inline-flex;align-items:center;gap:8px}
+.lg{display:inline-block;border:2px solid var(--ink);background:var(--card)}
+/* role sections */
+.role{border-top:3px solid var(--ink)}
+.role:nth-of-type(even){background:var(--card)}
+.grid{display:grid;gap:clamp(24px,4vw,48px);grid-template-columns:minmax(0,1fr)}
+@media(min-width:960px){.grid{grid-template-columns:minmax(0,320px) minmax(0,1fr)}.side{position:sticky;top:90px;align-self:start}}
+.tag{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border:3px solid var(--ink);border-radius:6px;font:700 15px "Space Grotesk",sans-serif;box-shadow:var(--sh)}
+.side h2{margin-top:16px}
+.side p{margin-top:10px;color:var(--mute-ink)}
+.can{margin:16px 0 0;padding:0;list-style:none;display:grid;gap:8px;font-size:15px}
+.can li{display:flex;gap:10px;align-items:flex-start}
+.can li::before{content:"";flex:none;width:18px;height:18px;margin-top:2px;border:2px solid var(--ink);border-radius:3px;background:var(--green) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 8.5l3 3 7-7' fill='none' stroke='%230b0b0b' stroke-width='2.5'/%3E%3C/svg%3E") center/12px no-repeat}
+.can li.no::before{background:var(--red) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M4 4l8 8M12 4l-8 8' fill='none' stroke='%230b0b0b' stroke-width='2.5'/%3E%3C/svg%3E") center/11px no-repeat}
+.home{margin-top:16px;font-size:14px}
+/* flowchart pieces */
+.flow{display:flex;flex-direction:column;align-items:center}
+.node{width:min(100%,440px)}
+.step{border:3px solid var(--ink);border-radius:6px;background:var(--card);box-shadow:var(--sh);padding:12px 14px}
+.step h3{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+.step p{margin-top:4px;font-size:15px;color:var(--mute-ink)}
+.pill{border:3px solid var(--ink);border-radius:999px;box-shadow:var(--sh);padding:10px 18px;text-align:center;font:700 16px "Space Grotesk",sans-serif}
+.pill small{display:block;font:400 14px "DM Sans",sans-serif}
+.block{border:3px dashed var(--ink);border-radius:6px;background:#fee2e2;padding:12px 14px;font-size:15px}
+.block b{font-family:"Space Grotesk",sans-serif}
+.arw{position:relative;height:38px;width:3px;background:var(--ink);margin-bottom:9px}
+.arw::after{content:"";position:absolute;bottom:-9px;left:50%;width:15px;height:11px;transform:translateX(-50%);background:var(--ink);clip-path:polygon(0 0,100% 0,50% 100%)}
+.arw em{position:absolute;left:14px;top:9px;white-space:nowrap;font:700 12px "Space Mono",monospace;font-style:normal}
+.dec{position:relative;width:min(100%,300px);aspect-ratio:2.3/1}
+.dec svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.dec b{position:absolute;inset:0;display:grid;place-items:center;padding:0 22%;text-align:center;font:700 15px/1.15 "Space Grotesk",sans-serif}
+.fork{--n:2;--g:16px;position:relative;width:100%;display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:var(--g);padding:24px 0}
+.fork::before,.fork::after{content:"";position:absolute;left:calc((100% - (var(--n) - 1) * var(--g)) / var(--n) / 2);right:calc((100% - (var(--n) - 1) * var(--g)) / var(--n) / 2);border-top:3px solid var(--ink)}
+.fork::before{top:0}
+.fork::after{bottom:0}
+.br{display:flex;flex-direction:column;align-items:center;position:relative}
+.br::before{content:"";position:absolute;top:-24px;left:50%;height:24px;border-left:3px solid var(--ink);transform:translateX(-1.5px)}
+.br::after{content:"";position:absolute;bottom:-24px;left:50%;height:24px;border-left:3px solid var(--ink);transform:translateX(-1.5px)}
+.br .node{width:100%}
+.chip{display:inline-block;margin-bottom:10px;padding:2px 10px;border:2px solid var(--ink);border-radius:999px;background:var(--yellow);font:700 13px "Space Grotesk",sans-serif;position:relative;z-index:1}
+.fill{flex:1;min-height:14px;border-left:3px solid var(--ink);margin-top:0}
+.br .arw{height:22px}
+.menu{border:3px solid var(--ink);border-radius:6px;background:var(--card);box-shadow:var(--sh);padding:12px;width:min(100%,640px)}
+.menu>h3{margin-bottom:10px;display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.tile{border:2px solid var(--ink);border-radius:6px;box-shadow:2px 2px 0 0 var(--ink);padding:9px 10px}
+.tile b{display:block;font:700 15px "Space Grotesk",sans-serif}
+.tile .path{margin-top:4px;font-size:11px;background:rgba(255,255,255,.7);white-space:normal;overflow-wrap:anywhere;max-width:100%}
+.tile span{display:block;margin-top:5px;font-size:13.5px;line-height:1.35}
+.menu .note{margin-top:10px;font-size:14px;color:var(--mute-ink)}
+.chain{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 4px;width:min(100%,640px)}
+.chain span{display:inline-flex;align-items:center;gap:4px;font:700 14px "Space Grotesk",sans-serif}
+.chain i{font-style:normal;padding:6px 10px;border:2px solid var(--ink);border-radius:6px;box-shadow:2px 2px 0 0 var(--ink)}
+.chain span:not(:last-child)::after{content:"→";font-size:18px;margin:0 2px}
+.chainbox{border:3px solid var(--ink);border-radius:6px;background:var(--card);box-shadow:var(--sh);padding:12px 14px;width:min(100%,640px)}
+.chainbox h3{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;margin-bottom:10px}
+.chainbox p{margin-top:10px;font-size:14px;color:var(--mute-ink)}
+@media(max-width:560px){.fork{grid-template-columns:minmax(0,1fr);padding:14px 0 0;gap:22px}.fork::before,.fork::after,.br::before,.br::after,.fill{display:none}.br{border:2px dashed var(--ink);border-radius:8px;padding:10px}.flow>.fork+.arw{margin-top:12px}}
+footer{border-top:3px solid var(--ink);font-size:14px;color:var(--mute-ink)}
+@media(prefers-reduced-motion:no-preference){.nav a{transition:transform .1s,box-shadow .1s}}
+</style>
+</head>
+<body>
+<header class="band">
+  <div class="wrap">
+    <h1>Alur penggunaan SiPilah 3R</h1>
+    <p class="lede">Lima peran, satu aliran data: warga memilah, petugas mencatat di lapangan (bisa tanpa sinyal), penanggung jawab memvalidasi, DLH memantau, lalu hasilnya kembali ke warga. Pilih peran di bawah untuk melihat langkah dan halaman yang dipakai.</p>
+    <div class="route" id="route" role="list" aria-label="Aliran data antar peran"></div>
+    <p class="loop"><strong>Di balik layar:</strong> <span>admin menyiapkan akun, peran per TPS 3R, dan data TPS 3R</span><span class="path">/app/admin</span></p>
+    <div class="legend" aria-label="Keterangan bentuk">
+      <span><i class="lg" style="width:34px;height:18px;border-radius:999px;background:var(--green)"></i>Mulai / selesai</span>
+      <span><i class="lg" style="width:30px;height:20px;border-radius:4px;box-shadow:2px 2px 0 0 var(--ink)"></i>Langkah (dengan halamannya)</span>
+      <span><i class="lg" style="width:20px;height:20px;transform:rotate(45deg) scale(.8)"></i>Keputusan</span>
+      <span><i class="lg" style="width:30px;height:20px;border-style:dashed;background:#fee2e2"></i>Tidak bisa untuk peran ini</span>
+    </div>
+  </div>
+</header>
+<nav class="nav" aria-label="Pilih peran"><div class="wrap" id="nav"></div></nav>
+<main id="roles"></main>
+<footer class="band"><div class="wrap">SiPilah 3R · Kelompok 26 Smart City, Kota Semarang. Alur mengikuti versi aplikasi saat ini; nama halaman sama dengan menu di aplikasi.</div></footer>
+<script>
+{
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const P = (p) => (p ? ` <span class="path">${esc(p)}</span>` : "");
+
+const ROUTE = [
+  ["Warga", "var(--orange)", "Memilah sampah di rumah, melihat jadwal"],
+  ["Petugas", "var(--green)", "Mencatat di TPS 3R, bisa tanpa sinyal"],
+  ["Sinkron", "var(--muted)", "Antrean terkirim saat ada sinyal"],
+  ["Penanggung jawab", "var(--yellow)", "Memvalidasi, koreksi, kendala, master"],
+  ["Pemantau DLH", "var(--blue)", "Ringkasan, neraca massa, laporan CSV"],
+  ["Hasil publik", "var(--orange)", "Angka bulanan untuk warga, tanpa nama"],
+];
+
+const ROLES = [
+  {
+    id: "petugas", name: "Petugas", color: "var(--green)", home: "/app/catat",
+    title: "Mencatat aliran sampah di lapangan",
+    desc: "Semua formulir tersimpan di perangkat dulu, jadi tetap bisa dipakai tanpa sinyal. Data terkirim otomatis begitu ada koneksi.",
+    can: ["Mencatat 7 jenis kegiatan", "Bekerja tanpa sinyal", "Konfirmasi penerima dan unggah bukti", "Mengajukan koreksi"],
+    cannot: ["Memvalidasi catatan", "Mengubah data master"],
+    flow: [
+      { t: "start", title: "Masuk", sub: "Username dan kata sandi dari admin (butuh sinyal)", path: "/masuk" },
+      { t: "step", title: "Beranda catat", path: "/app/catat", text: "Buka sekali saat online: data master diunduh dan mode offline disiapkan." },
+      { t: "menu", title: "Pilih kegiatan", tiles: [
+        ["Terima sampah", "/app/catat/terima", "Kategori, wilayah, wadah, berat kotor − tara", "var(--green)"],
+        ["Olah", "/app/catat/olah", "Mulai batch (proses, bahan); selesai (produk, residu, susut + alasan)", "var(--orange)"],
+        ["Salurkan", "/app/catat/salur", "Produk ke pengepul atau bank sampah, foto bukti", "var(--blue)"],
+        ["Residu ke TPA", "/app/catat/residu", "Tujuan, sopir, kendaraan, foto bukti", "var(--red)"],
+        ["Stok opname", "/app/catat/stok-opname", "Timbang stok fisik per kelompok", "var(--yellow)"],
+        ["Susut", "/app/catat/susut", "Berat yang hilang + alasan", "var(--muted)"],
+        ["Kendala", "/app/catat/kendala", "Jenis, tingkat, dampak, foto", "#fdba74"],
+      ], note: "Tombol besar, bisa dipakai dengan sarung tangan. Peringatan muncul bila mirip catatan 10 menit terakhir." },
+      { t: "step", title: "Tersimpan di perangkat", text: "Langsung tersimpan, dengan atau tanpa sinyal. Pil sinkron menunjukkan jumlah yang belum terkirim." },
+      { t: "dec", q: "Ada sinyal?", br: [
+        ["Ya", [{ t: "step", title: "Sinkron otomatis", text: "Terkirim di latar belakang, foto menyusul setelah catatan diterima." }]],
+        ["Tidak", [{ t: "step", title: "Menunggu di Antrean", path: "/app/antrean", text: "Tetap bisa mencatat. Tombol Keluar ditahan sampai semua terkirim." }]],
+      ] },
+      { t: "dec", q: "Diterima server?", br: [
+        ["Ya", [{ t: "step", title: "Menunggu validasi", path: "/app/catatan", text: "Status terlihat di Catatan saya." }]],
+        ["Tidak", [{ t: "step", title: "Perlu diperiksa", path: "/app/antrean", text: "Baca alasannya, lalu Kirim ulang atau Buang." }]],
+      ] },
+      { t: "step", title: "Konfirmasi penerima", path: "/app/konfirmasi", text: "Saat online: diterima (+ berat diterima) atau ditolak (+ alasan). Unggah bukti bila belum." },
+      { t: "dec", q: "Ada yang salah?", br: [
+        ["Ya", [{ t: "step", title: "Ajukan koreksi", path: "/app/catatan", text: "Isi nilai yang benar dan alasannya. PJ yang memutuskan." }]],
+        ["Tidak", [{ t: "step", title: "Lanjut bekerja", text: "Catatan tervalidasi masuk ke laporan." }]],
+      ] },
+      { t: "end", title: "Akhir shift", sub: "Pastikan Antrean kosong, lalu Keluar" },
+    ],
+  },
+  {
+    id: "penanggung-jawab", name: "Penanggung jawab", color: "var(--yellow)", home: "/app/ringkasan",
+    title: "Menjaga data tetap benar",
+    desc: "PJ memutuskan catatan mana yang masuk laporan, menangani kendala, dan mengatur daftar pilihan di formulir. PJ juga bisa mencatat seperti petugas.",
+    can: ["Validasi, tolak, batalkan", "Memutuskan koreksi", "Menangani kendala", "Neraca massa dan CSV", "Data master dan hari tutup", "Melihat jejak audit"],
+    cannot: ["Mengelola akun dan TPS 3R"],
+    flow: [
+      { t: "start", title: "Masuk", sub: "Langsung ke Ringkasan", path: "/masuk" },
+      { t: "step", title: "Ringkasan", path: "/app/ringkasan", text: "Kualitas data dulu: hari operasional, menunggu validasi, antrean perangkat, kendala terbuka, status neraca." },
+      { t: "step", title: "Validasi", path: "/app/validasi", text: "Kemungkinan ganda dan jam perangkat maju tampil paling atas." },
+      { t: "dec", q: "Catatan benar?", br: [
+        ["Benar", [{ t: "step", title: "Validasi", text: "Bisa sekaligus banyak. Masuk ke total laporan." }]],
+        ["Salah", [{ t: "step", title: "Tolak + alasan", text: "Petugas melihat alasannya; bisa divalidasi lagi nanti." }]],
+        ["Tidak terjadi", [{ t: "step", title: "Batalkan + alasan", text: "Final, keluar dari semua total." }]],
+      ] },
+      { t: "dec", q: "Ada usulan koreksi?", br: [
+        ["Setujui", [{ t: "step", title: "Versi baru", text: "Nilai lama dan baru tersimpan di jejak audit." }]],
+        ["Tolak", [{ t: "step", title: "Tolak + catatan", text: "Catatan tetap seperti semula." }]],
+        ["Berubah", [{ t: "step", title: "Konflik versi", text: "Catatan sudah berubah; minta diajukan ulang." }]],
+      ] },
+      { t: "chain", title: "Kendala", path: "/app/kendala", steps: [["Dilaporkan", "var(--red)"], ["Diverifikasi + PIC", "var(--yellow)"], ["Ditangani", "var(--blue)"], ["Selesai", "var(--green)"]], note: "Tidak bisa melompati tahap. Selesai wajib berisi tindakan dan tanggal." },
+      { t: "step", title: "Neraca massa", path: "/app/neraca", text: "Butuh stok opname tervalidasi di awal dan akhir periode. Menampilkan selisih dan rasio residu." },
+      { t: "step", title: "Unduh CSV", path: "/api/laporan", text: "Isinya sama dengan Ringkasan (hanya tervalidasi); pilih semua status bila perlu." },
+      { t: "menu", title: "Data master", path: "/app/master", tiles: [
+        ["Kategori", "", "Jenis sampah dan warnanya", "var(--green)"],
+        ["Wadah", "", "Berat wadah kosong (tara)", "var(--muted)"],
+        ["Wilayah", "", "Asal sampah per RT/RW", "var(--blue)"],
+        ["Produk", "", "Hasil olahan, mis. kompos", "var(--orange)"],
+        ["Proses", "", "Jenis pengolahan batch", "#fdba74"],
+        ["Mitra", "", "Pengepul, bank sampah, TPA", "var(--yellow)"],
+        ["Jadwal", "", "Tampil di halaman /jadwal", "var(--blue)"],
+        ["Hari tutup", "", "Mengurangi hari operasional", "var(--red)"],
+      ], note: "Setiap item: Tambah · Nonaktifkan · Hapus (hanya jika belum dipakai catatan)." },
+      { t: "end", title: "Jejak audit", sub: "Siapa mengubah apa, kapan, dan alasannya", path: "/app/audit" },
+    ],
+  },
+  {
+    id: "pemantau-dlh", name: "Pemantau DLH", color: "var(--blue)", home: "/app/ringkasan",
+    title: "Memantau tanpa mengubah",
+    desc: "Akses baca untuk TPS 3R yang diberikan kepadanya. Cocok untuk Dinas Lingkungan Hidup yang perlu angka rutin.",
+    can: ["Ringkasan per TPS 3R", "Neraca massa", "Membaca kendala", "Unduh CSV", "Jejak audit"],
+    cannot: ["Mencatat atau sinkron", "Memvalidasi atau koreksi", "Data master"],
+    flow: [
+      { t: "start", title: "Masuk", sub: "Langsung ke Ringkasan", path: "/masuk" },
+      { t: "step", title: "Pilih TPS 3R dan periode", path: "/app/ringkasan", text: "Mingguan atau bulanan, maju-mundur per periode. Hanya TPS 3R yang diberikan." },
+      { t: "step", title: "Baca kualitas data dan angka", text: "Masuk, produk, residu ke TPA, susut, rasio residu, tren mingguan." },
+      { t: "dec", q: "Butuh rincian?", br: [
+        ["Neraca", [{ t: "step", title: "Neraca massa", path: "/app/neraca", text: "Stok awal, aliran, stok akhir, selisih." }]],
+        ["Masalah", [{ t: "step", title: "Kendala", path: "/app/kendala", text: "Status dan riwayat, hanya baca." }]],
+        ["Berkas", [{ t: "step", title: "Unduh CSV", text: "Untuk laporan dinas." }]],
+      ] },
+      { t: "block", text: "Tidak bisa: mencatat, memvalidasi, mengubah data master. Server menolak walau dicoba langsung." },
+      { t: "end", title: "Jejak audit", sub: "Bukti setiap perubahan", path: "/app/audit" },
+    ],
+  },
+  {
+    id: "admin", name: "Admin", color: "var(--red)", home: "/app/admin/pengguna",
+    title: "Menyiapkan akun dan TPS 3R",
+    desc: "Tim teknis. Tidak ada pendaftaran mandiri: semua akun dibuat di sini. Admin juga melihat pemantauan semua TPS 3R.",
+    can: ["Membuat akun dan peran per TPS 3R", "Reset kata sandi", "Nonaktifkan atau hapus akun", "Kelola TPS 3R", "Pemantauan semua TPS 3R"],
+    cannot: ["Menonaktifkan atau menghapus akun sendiri"],
+    flow: [
+      { t: "start", title: "Masuk", sub: "Langsung ke Kelola pengguna", path: "/masuk" },
+      { t: "step", title: "Kelola TPS 3R", path: "/app/admin/fasilitas", text: "Tambah dan ubah TPS 3R. Nonaktifkan, atau hapus bila masih kosong." },
+      { t: "step", title: "Kelola pengguna", path: "/app/admin/pengguna", text: "Daftar akun dengan peran di tiap TPS 3R." },
+      { t: "dec", q: "Untuk siapa?", br: [
+        ["Orang baru", [{ t: "step", title: "Buat akun", text: "Username, kata sandi awal, TPS 3R dan peran." }]],
+        ["Akun ada", [{ t: "step", title: "Ubah", text: "Peran per TPS 3R, reset kata sandi, jadikan admin." }]],
+        ["Keluar tim", [{ t: "step", title: "Nonaktifkan", text: "Sesi diputus; catatan lama tetap. Hapus hanya jika belum pernah mencatat." }]],
+      ] },
+      { t: "step", title: "Pantau semua TPS 3R", path: "/app/ringkasan", text: "Ringkasan, neraca, kendala, dan jejak audit untuk semua TPS 3R aktif." },
+      { t: "end", title: "Akun siap dipakai", sub: "Berikan username dan kata sandi awal ke penggunanya" },
+    ],
+  },
+  {
+    id: "warga", name: "Warga", color: "var(--orange)", home: "/",
+    title: "Belajar memilah dan melihat hasilnya",
+    desc: "Halaman publik, tanpa login. Hanya angka agregat yang sudah divalidasi, tanpa nama atau data pribadi.",
+    can: ["Panduan pilah per kategori", "Jadwal layanan per wilayah", "Hasil bulanan TPS 3R", "Membagikan tautan"],
+    cannot: ["Melihat catatan perorangan"],
+    flow: [
+      { t: "start", title: "Buka SiPilah", sub: "Tanpa login, dari tautan atau QR", path: "/" },
+      { t: "step", title: "Panduan pilah", path: "/panduan", text: "Tujuh kategori. Tiap kategori: masuk ke sini, jangan masuk ke sini, cara menyiapkan." },
+      { t: "step", title: "Jadwal layanan", path: "/jadwal", text: "Hari dan jam pengambilan per wilayah, diatur PJ di Data master." },
+      { t: "step", title: "Hasil bulanan", path: "/hasil", text: "Sampah diterima, produk, residu ke TPA, rasio residu, hari operasional." },
+      { t: "end", title: "Bagikan tautan", sub: "Kartu pratinjau muncul di WhatsApp dan media sosial" },
+    ],
+  },
+];
+
+const steps = (list) => list.map((n, i) => (i ? '<div class="arw"></div>' : "") + node(n)).join("");
+
+function node(n) {
+  if (n.t === "start" || n.t === "end") {
+    return `<div class="node pill" style="background:var(--c)">${esc(n.title)}${n.path ? `<br>${P(n.path).trim()}` : ""}<small>${esc(n.sub || "")}</small></div>`;
+  }
+  if (n.t === "step") {
+    return `<div class="node step"><h3>${esc(n.title)}${P(n.path)}</h3>${n.text ? `<p>${esc(n.text)}</p>` : ""}</div>`;
+  }
+  if (n.t === "block") return `<div class="node block"><b>Batas peran.</b> ${esc(n.text)}</div>`;
+  if (n.t === "menu") {
+    const tiles = n.tiles.map(([b, p, s, c]) => `<div class="tile" style="background:${c}"><b>${esc(b)}</b>${p ? `<span class="path">${esc(p)}</span>` : ""}<span>${esc(s)}</span></div>`).join("");
+    return `<div class="menu"><h3>${esc(n.title)}${P(n.path)}</h3><div class="tiles">${tiles}</div>${n.note ? `<p class="note">${esc(n.note)}</p>` : ""}</div>`;
+  }
+  if (n.t === "chain") {
+    const chain = n.steps.map(([s, c]) => `<span><i style="background:${c}">${esc(s)}</i></span>`).join("");
+    return `<div class="chainbox"><h3>${esc(n.title)}${P(n.path)}</h3><div class="chain">${chain}</div><p>${esc(n.note)}</p></div>`;
+  }
+  if (n.t === "dec") {
+    const dia = `<div class="dec"><svg viewBox="0 0 230 100" preserveAspectRatio="none" aria-hidden="true"><polygon points="119,6 229,54 119,102 9,54" fill="#0b0b0b"/><polygon points="115,2 225,50 115,98 5,50" fill="#fff" stroke="#0b0b0b" stroke-width="3" vector-effect="non-scaling-stroke"/></svg><b>${esc(n.q)}</b></div>`;
+    const br = n.br.map(([label, list]) => `<div class="br"><span class="chip">${esc(label)}</span>${steps(list)}<div class="fill"></div></div>`).join("");
+    return `${dia}<div class="fork" style="--n:${n.br.length}">${br}</div>`;
+  }
+  return "";
+}
+
+document.getElementById("route").innerHTML = ROUTE.map(([b, c, s], i) => `<div class="st" role="listitem" style="background:${c}"><i>${i + 1}</i><b>${esc(b)}</b><span style="color:var(--ink)">${esc(s)}</span></div>`).join("");
+
+document.getElementById("nav").innerHTML = ROLES.map((r) => `<a href="#${r.id}"><i class="dot" style="background:${r.color}"></i>${esc(r.name)}</a>`).join("");
+
+document.getElementById("roles").innerHTML = ROLES.map((r) => {
+  const can = r.can.map((c) => `<li>${esc(c)}</li>`).join("") + r.cannot.map((c) => `<li class="no">${esc(c)}</li>`).join("");
+  return `<section class="role band" id="${r.id}" aria-labelledby="${r.id}-h"><div class="wrap grid">
+    <div class="side"><span class="tag" style="background:${r.color}">${esc(r.name)}</span><h2 id="${r.id}-h">${esc(r.title)}</h2><p>${esc(r.desc)}</p><ul class="can">${can}</ul><p class="home">Halaman awal: <span class="path">${esc(r.home)}</span></p></div>
+    <div class="flow" style="--c:${r.color}" role="group" aria-label="Diagram alur ${esc(r.name)}">${steps(r.flow)}</div>
+  </div></section>`;
+}).join("");
+
+}
+</script>
+</body>
+</html>
